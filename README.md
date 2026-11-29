@@ -8,6 +8,10 @@
 
 《月姫》及官方简中内容的权利归各自权利人所有。此仓库是 PC 移植项目。
 
+## 联系方式
+
+QQ 3937325437
+
 ## 源码目录
 
 - [`pc/`](pc/) 是 Unity 工程。使用 Unity Hub 打开该目录，安装 Windows Build Support（Mono）模块。
