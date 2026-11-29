@@ -1,0 +1,6 @@
+LIBRARY MoonlitWindowsShutdown.dll
+
+EXPORTS
+MoonlitPrepareWindowsShutdown
+MoonlitShutdownBlockedRequests
+MoonlitShutdownGuardWindowCount

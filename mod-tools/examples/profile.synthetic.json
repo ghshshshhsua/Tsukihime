@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "mode": "scr-mrg",
+  "mod": {"id": "org.example.translation", "name": "Example translation", "version": "2.0", "language": "en", "baseChapterSha256": "1111111111111111111111111111111111111111111111111111111111111111"},
+  "baseIdentity": {"bytes": 76, "headerSha256": "2222222222222222222222222222222222222222222222222222222222222222"},
+  "chapter": {
+    "source": {"root": "patch", "path": "SCR.mrg", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"},
+    "base": {"root": "project", "path": "base/chapter.json", "sha256": "1111111111111111111111111111111111111111111111111111111111111111"}
+  },
+  "resources": [
+    {"key": "Support/Example/font-layout.json", "root": "derived", "path": "font-layout.json", "sha256": "3333333333333333333333333333333333333333333333333333333333333333"}
+  ],
+  "requiredResources": ["Content/chapter.json", "Support/Example/font-layout.json"],
+  "textSupport": {
+    "forSourceSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "files": [{"root": "derived", "path": "font-layout.json", "sha256": "3333333333333333333333333333333333333333333333333333333333333333"}]
+  },
+  "notices": []
+}
