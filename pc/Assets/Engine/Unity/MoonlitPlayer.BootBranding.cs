@@ -47,8 +47,19 @@ namespace Moonlit.Unity
    nativeBootActive=true;bootNoticeHolding=bootNoticeSkipped=false;bootNoticeHoldFrames=bootNoticeFadeIn=bootNoticeFadeOut=0;
    var root=Rect("Original startup notice",screen,new Vector2(.5f,.5f),Vector2.zero,new Vector2(1920,1080));
    var black=root.gameObject.AddComponent<Image>();black.color=Color.black;black.raycastTarget=true;root.SetAsLastSibling();
-   var picture=Rect("Original parts entry1",root,new Vector2(.5f,.5f),Vector2.zero,new Vector2(1920,1080)).gameObject.AddComponent<RawImage>();picture.raycastTarget=false;
-   var source=new Texture2D(2,2,TextureFormat.RGBA32,false);source.LoadImage(GameFiles.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,"OriginalUI","StartupNotice.png")));picture.texture=source;picture.color=new Color(1,1,1,0);
+   Graphic picture;
+   Texture2D source=null;
+   if(ChinesePresentation)
+   {
+    picture=ChineseLabel("Chinese startup notice",root,new Vector2(230,-285),new Vector2(1460,510),42,
+     "游玩提示\n\n本作品为虚构，人物及团体均与现实无关。\n部分场景包含暴力或可能引起不适的内容。\n\n录制、直播与分享游戏内容时，请遵守发行方的相关规则。",TextAnchor.MiddleCenter);
+   }
+   else
+   {
+    var original=Rect("Original parts entry1",root,new Vector2(.5f,.5f),Vector2.zero,new Vector2(1920,1080)).gameObject.AddComponent<RawImage>();original.raycastTarget=false;
+    source=new Texture2D(2,2,TextureFormat.RGBA32,false);source.LoadImage(GameFiles.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,"OriginalUI","StartupNotice.png")));original.texture=source;picture=original;
+   }
+   SetTitleAlpha(picture,0);
    try
    {
     float alpha=0;
@@ -58,7 +69,7 @@ namespace Moonlit.Unity
     bootNoticeHolding=false;alpha=1;
     while(alpha>=0){yield return null;alpha-=.025f;bootNoticeFadeOut++;picture.color=new Color(1,1,1,Mathf.Max(0,alpha));}
    }
-   finally{picture.texture=null;Destroy(source);root.gameObject.SetActive(false);Destroy(root.gameObject);bootNoticeHolding=nativeBootActive=false;}
+   finally{if(picture is RawImage rawNotice)rawNotice.texture=null;Destroy(source);root.gameObject.SetActive(false);Destroy(root.gameObject);bootNoticeHolding=nativeBootActive=false;}
   }
   IEnumerator PlayOriginalBoot()
   {

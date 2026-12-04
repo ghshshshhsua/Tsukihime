@@ -4,7 +4,19 @@ Tsukihime 是使用 Unity 6.3 LTS（6000.3.10f1）制作的 Windows x64 移植�
 
 ## 简体中文 Mod
 
-在 [GitHub Releases](https://github.com/ghshshshhsua/Tsukihime/releases) 下载 `Tsukihime-PC-Official-ZH-Hans-Mod-1.0.zip`。它包含 `Mods/OfficialChinese/mod.json` 和完整的 `mod.pak`。退出游戏后，将压缩包里的 `Mods` 合并到与 `月姫.exe` 同级的游戏目录，再使用 `ゲーム設定.exe` 选择简体中文。仅适用于基线资源匹配、支持 `OfficialChinese` 的 PC Unity 移植版。剧情、对白和选项已适配简体中文，部分界面、图片内文字和视频字幕沿用本体资源。
+在 [GitHub Releases](https://github.com/ghshshshhsua/Tsukihime/releases) 下载 `Tsukihime-PC-Official-ZH-Hans-Mod-1.0.zip`。它包含 `Mods/OfficialChinese/mod.json` 和完整的 `mod.pak`。退出游戏后，将压缩包里的 `Mods` 合并到与 `月姫.exe` 同级的游戏目录，再使用 `ゲーム設定.exe` 选择简体中文。仅适用于基线资源匹配、支持 `OfficialChinese` 的 PC Unity 移植版。剧情、对白和选项已适配简体中文。
+
+### 简中界面与序章影片
+
+新版程序在简体中文模式下显示中文菜单、设置、历史和欣赏导航。可将本地界面文案和序章软字幕放入 `Runtime/ChineseMedia/presentation.json`。`messages` 按当前 `native-ui.json` 的 `messages` 数组索引排列，空字符串保留原有文案。`prologue` 由 `start`（秒）、`end`（秒）和 `text` 组成，时间按顺序排列。两个字段可分别省略。
+
+有匹配的官方简中影片时，将 `prologue_zc.mp4`、`op1_arc_zc.mp4`、`op2_ciel_zc.mp4` 或 `phasetitle_*_zc.mp4` 放入同一目录。程序在简中模式下优先播放对应文件。序章有本地字幕且缺少对应影片时，程序将字幕叠加在本体序章上。没有本地文案或字幕时可直接游玩。
+
+可以用 `pc/Tools/build_chinese_presentation.py` 从本地 CUSA47999 多语言版、匹配的 UI 索引及可选的文案补充表和字幕生成 JSON。字幕输入为 UTF-8 TSV，每行按开始秒数、结束秒数、字幕文本排列。
+
+```powershell
+python pc/Tools/build_chinese_presentation.py CUSA47999/eboot.bin native-ui.json Runtime/ChineseMedia/presentation.json --fallback 00221_SYSMES_TEXT.dat --captions prologue-zh-Hans.tsv
+```
 
 《月姫》及官方简中内容的权利归各自权利人所有。此仓库是 PC 移植项目。
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -21,7 +21,7 @@ namespace Moonlit.Unity
         }
         Text Label(string name,Transform parent,Vector2 pos,Vector2 size,int fontSize,string text,Color color)
         {
-            var r=Rect(name,parent,new Vector2(0,1),pos,size);var t=r.gameObject.AddComponent<Text>();t.font=originalUi.Font(name=="NVL"||name=="Choice text"?"story":name=="Toast"?"caption":"system");t.fontSize=fontSize;t.text=text;t.color=color;t.raycastTarget=false;t.supportRichText=false;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;t.lineSpacing=1.65f;if(name=="NVL"||name=="Choice text"){var fallback=r.gameObject.AddComponent<OriginalFontFallback>();fallback.Initialize(t,originalUi);t.text=fallback.Prepare(text);}originalLabels.Add(t);return t;
+            var r=Rect(name,parent,new Vector2(0,1),pos,size);var t=r.gameObject.AddComponent<Text>();t.font=originalUi.Font(name=="NVL"||name=="Choice text"||ChinesePresentation?"story":name=="Toast"?"caption":"system");t.fontSize=fontSize;t.text=text;t.color=color;t.raycastTarget=false;t.supportRichText=false;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;t.lineSpacing=1.65f;if(name=="NVL"||name=="Choice text"){var fallback=r.gameObject.AddComponent<OriginalFontFallback>();fallback.Initialize(t,originalUi);t.text=fallback.Prepare(text);}originalLabels.Add(t);return t;
         }
         RawImage Art(string name,Transform parent,string key,Vector2 pos,Vector2 size,float alpha=1)
         {
@@ -104,7 +104,8 @@ namespace Moonlit.Unity
             auto=nativeSkip=false;SetTextHidden(false);backlog=true;
             if(!backlogRoot.gameObject.activeSelf)historyOpacity.alpha=0;
             historyOpacity.blocksRaycasts=true;backlogRoot.gameObject.SetActive(true);ClearChildren(backlogRoot);
-            Art("Original backlog background",backlogRoot,"display/13",Vector2.zero,new Vector2(1920,1080));Art("Original backlog title",backlogRoot,"display/11",new Vector2(0,-25),new Vector2(1920,76));
+            Art("Original backlog background",backlogRoot,"display/13",Vector2.zero,new Vector2(1920,1080));
+            if(ChinesePresentation)ChineseHeading(backlogRoot,"历史记录",155,28,42);else Art("Original backlog title",backlogRoot,"display/11",new Vector2(0,-25),new Vector2(1920,76));
             var viewport=Rect("History viewport",backlogRoot,new Vector2(0,1),new Vector2(160,-145),new Vector2(1600,780));var maskImage=viewport.gameObject.AddComponent<Image>();maskImage.color=Color.white;viewport.gameObject.AddComponent<Mask>().showMaskGraphic=false;
             var scroll=viewport.gameObject.AddComponent<ScrollRect>();scroll.horizontal=false;scroll.viewport=viewport;
             var content=Rect("History content",viewport,new Vector2(0,1),Vector2.zero,new Vector2(1560,780));
@@ -127,7 +128,8 @@ namespace Moonlit.Unity
             var handle=Art("Original scrollbar",track,"display/16",Vector2.zero,new Vector2(16,80));handle.raycastTarget=true;handle.rectTransform.pivot=new Vector2(.5f,.5f);handle.rectTransform.sizeDelta=new Vector2(-24,0);
             var bar=track.gameObject.AddComponent<BacklogScrollbar>();bar.direction=Scrollbar.Direction.BottomToTop;bar.handleRect=handle.rectTransform;bar.targetGraphic=handle;bar.transition=Selectable.Transition.None;scroll.verticalScrollbar=bar;
             Canvas.ForceUpdateCanvases();scroll.verticalNormalizedPosition=0;
-            VerticalButton("Back",backlogRoot,"display/26",new Rect(0,0,296,156),156,new Vector2(1555,-920),new Vector2(296,156),CloseHistory);
+            if(ChinesePresentation)OriginalBackButton(backlogRoot,CloseHistory);
+            else VerticalButton("Back",backlogRoot,"display/26",new Rect(0,0,296,156),156,new Vector2(1555,-920),new Vector2(296,156),CloseHistory);
         }
         void StopTitleMovie(){nativeTitleMusicGeneration++;titleMusicLoading=false;CancelTitleMoviePreparation();if(titleMusic!=null)titleMusic.Stop();if(titleVideo!=null)titleVideo.Stop();if(titleMovieImage!=null)titleMovieImage.gameObject.SetActive(false);}
     }

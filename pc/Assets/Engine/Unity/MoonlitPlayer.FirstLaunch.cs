@@ -10,14 +10,15 @@ namespace Moonlit.Unity
  {
   bool nativeFirstLaunchBoot,nativeFirstLaunchTitle,nativeCautionsActive,cautionPressed,titleExitWhite;
   float firstPromptTime,firstPromptAlpha,firstPromptDirection=1;
-  RawImage titleFirstBackground,titlePressStart,titleWhiteAdd,handoffWhite;
+  RawImage titleFirstBackground,titleWhiteAdd,handoffWhite;
+  Graphic titlePressStart;
   Button firstLaunchHit;
   void BuildFirstLaunchArt()
   {
    titleFirstBackground=Art("First launch static moon",titleBackground,"title/11",new Vector2(960-2670*.94f/2,-508.235f+1266*.94f/2),new Vector2(2670*.94f,1266*.94f));
    // titleBackground is centered, while Art anchors to its upper left.
    titleFirstBackground.gameObject.SetActive(false);
-   titlePressStart=Art("First launch press any button",titleRoot,"title/12",new Vector2(724,-823.17f),new Vector2(472,88*1.00737f),0);titlePressStart.gameObject.SetActive(false);
+   titlePressStart=ChinesePresentation?ChineseLabel("First launch press any button",titleRoot,new Vector2(724,-823),new Vector2(472,88),34,"按任意键开始",TextAnchor.MiddleCenter):Art("First launch press any button",titleRoot,"title/12",new Vector2(724,-823.17f),new Vector2(472,88*1.00737f),0);titlePressStart.gameObject.SetActive(false);
    firstLaunchHit=Hit("First launch input",titleRoot,Vector2.zero,new Vector2(1920,1080),PressFirstLaunch);firstLaunchHit.gameObject.SetActive(false);
    titleCover.transform.SetAsLastSibling();
    titleWhiteAdd=WhiteImage("Title additive white",titleRoot);titleWhiteAdd.gameObject.AddComponent<NativeTitleCursorBlend>().Initialize(titleWhiteAdd);SetTitleAlpha(titleWhiteAdd,0);
@@ -66,7 +67,10 @@ namespace Moonlit.Unity
    var black=WhiteImage("Caution black",auxiliaryRoot);black.color=Color.black;
    var hit=Hit("Caution input",auxiliaryRoot,Vector2.zero,new Vector2(1920,1080),()=>cautionPressed=true);
    for(int i=0;i<2;i++){
-    var pic=Art("Caution "+i,auxiliaryRoot,"title/"+(13+i),Vector2.zero,new Vector2(1920,1080),0);float alpha=0;
+    Graphic pic=ChinesePresentation?ChineseLabel("Chinese caution "+i,auxiliaryRoot,new Vector2(245,-360),new Vector2(1430,360),42,
+     i==0?"游玩提示\n\n本作品为虚构，人物及团体均与现实无关。\n部分场景包含暴力或可能引起不适的内容。":"分享须知\n\n录制、直播和分享游戏内容，请遵守发行方的相关规则。",TextAnchor.MiddleCenter):
+     Art("Caution "+i,auxiliaryRoot,"title/"+(13+i),Vector2.zero,new Vector2(1920,1080),0);
+    float alpha=0;SetTitleAlpha(pic,0);
     while(alpha<1){alpha=Mathf.Min(1,alpha+Time.unscaledDeltaTime*1.2f);SetTitleAlpha(pic,alpha);yield return null;}
     float start=Time.unscaledTime;cautionPressed=false;while(Time.unscaledTime-start<12){if(Time.unscaledTime-start>=4&&cautionPressed)break;cautionPressed=false;yield return null;}
     RawImage white=null,add=null;if(i==1){white=WhiteImage("Caution white",auxiliaryRoot);add=WhiteImage("Caution added white",auxiliaryRoot);add.gameObject.AddComponent<NativeTitleCursorBlend>().Initialize(add);}

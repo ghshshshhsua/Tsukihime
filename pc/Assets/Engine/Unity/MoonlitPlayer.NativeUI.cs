@@ -16,6 +16,7 @@ namespace Moonlit.Unity
             for(int i=0;i<d.states.Length;i++)
             {
                 var state=Rect("Original state "+i,root,new Vector2(0,1),Vector2.zero,Vector2.zero);b.States[i]=state.gameObject;
+                if(DrawChineseControl(d,state,i))continue;
                 foreach(var draw in d.states[i].draws)
                 {
                     var picture=Art("Original atlas "+draw.key,state,draw.key,new Vector2(draw.x,-draw.y),new Vector2(draw.width,draw.height));var texture=picture.texture;

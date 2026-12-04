@@ -51,6 +51,13 @@ namespace Moonlit.Unity
         }
         void OriginalBackButton(Transform root,Action click)
         {
+            if(ChinesePresentation)
+            {
+                var hit=Hit("Original mouse back",root,new Vector2(1640,-954),new Vector2(246,88),click);
+                ChinesePanel(hit.transform,Vector2.zero,new Vector2(246,88),new Color(.04f,.10f,.19f,.9f));
+                ChineseLabel("Chinese back",hit.transform,Vector2.zero,new Vector2(246,88),32,"返回",TextAnchor.MiddleCenter);
+                return;
+            }
             // Mouse back button: 0x4a7a0, target x=1640, y=954, rect 0x590e98.
             var back=VerticalButton("Original mouse back",root,"display/26",new Rect(8,16,280,128),152,new Vector2(1640,-954),new Vector2(280,128),click);
             back.gameObject.name="Original mouse back";
@@ -71,27 +78,35 @@ namespace Moonlit.Unity
             configContent=Rect("Original configuration content "+page,configViewport,new Vector2(0,1),Vector2.zero,new Vector2(1402,858+(page==1?Mathf.Max(0,actors.Length*122-113):data.maxScroll)));configContentOpacity=configContent.gameObject.AddComponent<CanvasGroup>();configContentOpacity.alpha=configPageFade;configScroll.content=configContent;
             // Convert original absolute page coordinates to coordinates relative to the original crop.
             var content=Rect("Original configuration coordinate origin",configContent,new Vector2(0,1),new Vector2(-407,165),new Vector2(1920,1080));
+            if(ChinesePresentation)DrawChineseConfig(content,page);
             if(page==0)
             {
-                Art("Original system settings labels",content,"conf/10",new Vector2(386,-164),new Vector2(1432,1336));
+                if(!ChinesePresentation)Art("Original system settings labels",content,"conf/10",new Vector2(386,-164),new Vector2(1432,1336));
                 AttachConfigExample(Label("Original text example",content,new Vector2(757,-306),new Vector2(505,65),24,nativeUi.Data.messages[138],Color.white),false);
                 AttachConfigExample(Label("Original read text example",content,new Vector2(757,-485),new Vector2(505,65),24,nativeUi.Data.messages[139],Color.white),true);
             }
             else if(page==1)
             {
-                Art("Original sound settings labels",content,"conf/15",new Vector2(386,-164),new Vector2(1432,328));
-                var header=nativeUi.Data.voiceRects[0];SpriteArt("Original voice settings header",content,"conf/16",header.Rect,new Vector2(386,-482),new Vector2(header.width,header.height));
+                if(!ChinesePresentation)
+                {
+                    Art("Original sound settings labels",content,"conf/15",new Vector2(386,-164),new Vector2(1432,328));
+                    var header=nativeUi.Data.voiceRects[0];SpriteArt("Original voice settings header",content,"conf/16",header.Rect,new Vector2(386,-482),new Vector2(header.width,header.height));
+                }
                 for(int visible=0;visible<actors.Length;visible++)
                 {
                     int i=actors[visible];
                     float top=(360.05927f+visible*50.607407f)*1080/448;
                     var row=nativeUi.Data.voiceRects[1];SpriteArt("Original voice row "+i,content,"conf/16",row.Rect,new Vector2(386,-top),new Vector2(row.width,row.height));
                     var face=nativeUi.Data.voiceFaces[i];SpriteArt("Original voice portrait "+i,content,"conf/13",face.Rect,new Vector2(432,-((365.03705f+visible*50.607407f)*1080/448)),new Vector2(face.width,face.height));
-                    var name=nativeUi.Data.voiceNames[i];SpriteArt("Original voice name "+i,content,"conf/14",name.Rect,new Vector2(432,-((394.90372f+visible*50.607407f)*1080/448)),new Vector2(name.width,name.height));
+                    var name=nativeUi.Data.voiceNames[i];var namePosition=new Vector2(432,-((394.90372f+visible*50.607407f)*1080/448));
+                    var message=nativeUi.Data.messages[27+i*5];const string prefix="设置",suffix="的语音输出";
+                    if(ChinesePresentation&&message.StartsWith(prefix,StringComparison.Ordinal)&&message.EndsWith(suffix,StringComparison.Ordinal))
+                        ChineseLabel("Chinese voice name "+i,content,namePosition,new Vector2(250,35),23,message.Substring(prefix.Length,message.Length-prefix.Length-suffix.Length),TextAnchor.MiddleLeft);
+                    else SpriteArt("Original voice name "+i,content,"conf/14",name.Rect,namePosition,new Vector2(name.width,name.height));
                 }
                 var footer=nativeUi.Data.voiceRects[2];SpriteArt("Original voice bottom border",content,"conf/16",footer.Rect,new Vector2(386,-((360.05927f+actors.Length*50.607407f)*1080/448)),new Vector2(footer.width,footer.height));
             }
-            else {var manual=originalUi.Texture("conf/17");Art("Original manual",content,"conf/17",new Vector2(400,-176),new Vector2(manual.width,manual.height));}
+            else if(!ChinesePresentation){var manual=originalUi.Texture("conf/17");Art("Original manual",content,"conf/17",new Vector2(400,-176),new Vector2(manual.width,manual.height));}
             foreach(var row in data.rows)foreach(var option in row.options)
             {
                 if(page==1&&option.id>=95&&Array.IndexOf(actors,(option.id-95)/5)<0)continue;
