@@ -8,6 +8,11 @@ namespace Moonlit.Unity
     public sealed partial class MoonlitPlayer
     {
         int audioPlaybackGeneration;
+        bool StoryVoiceIsPlaying(bool audibleOnly=false)
+        {
+            return channels.TryGetValue(-1,out var voice)&&voice.isPlaying&&(!audibleOnly||voice.volume>0);
+        }
+
         void MoveOutgoingMusicSource()
         {
             var outgoing=machine.State.audio.FirstOrDefault(a=>a.channel==StoryMachine.NativeOutgoingMusicChannel);

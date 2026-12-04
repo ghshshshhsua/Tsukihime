@@ -144,7 +144,7 @@ namespace Moonlit.Unity
                 {
                     if(ev.command.op=="NOP_")yield return null;
                     else if(ev.command.op=="STCF"){while(machine.NativeEffectWaitActive&&!Fast)yield return null;if(Fast)machine.SkipNativeEffectWait();}
-                    else if(ev.command.op=="VCWT") {while(channels.TryGetValue(-1,out var voice)&&voice.isPlaying&&!Fast)yield return null;}
+                    else if(ev.command.op=="VCWT") {while(StoryVoiceIsPlaying()&&!Fast)yield return null;}
                     else if(ev.command.op=="TOMW")yield return WaitNativeMovie();
                     else if(ev.command.op=="WTTM")yield return WaitNativeTime(ev);
                     else {if(Fast){machine.SettleNativeAudioFades();TickRuntimeAudio();}float left=(float)ev.seconds;while(left>0){if(!menuOpen&&!backlog)left-=Fast?left:Time.unscaledDeltaTime;yield return null;}}

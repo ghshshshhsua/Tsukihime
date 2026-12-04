@@ -101,7 +101,9 @@ namespace Moonlit.Unity
             {
                 auto=nativeSkip=false;ClearPcSelection();if(TextRevealing){CompleteTextReveal();return;}Advance();return;
             }
-            if(((input.control||nativeSkip)&&CanSkipCurrentText)||(auto&&!TextRevealing&&Time.unscaledTime-revealedAt>(machine.State.pageEnds?Setting(92):Setting(28))/1000f))Advance();
+            if((input.control||nativeSkip)&&CanSkipCurrentText){Advance();return;}
+            if(auto&&!TextRevealing&&!StoryVoiceIsPlaying(audibleOnly:true)&&
+                Time.unscaledTime-revealedAt>(machine.State.pageEnds?Setting(92):Setting(28))/1000f)Advance();
         }
     }
 }

@@ -54,6 +54,11 @@ namespace Moonlit.Unity
         {
             pcInputAuditRunning=true;
             pcReport=new PcInputReport{width=Screen.width,height=Screen.height,isolatedSaveDataChecked=SaveRoot!=Application.persistentDataPath};
+            if(Environment.GetCommandLineArgs().Contains("--moonlit-auto-voice-probe"))
+            {
+                yield return AutomaticVoiceAudit();
+                yield break;
+            }
             HandlePcInput(new PcInput{space=true});HandlePcInput(new PcInput{right=true});
             PcCheck("Title ignores story shortcuts",machine==null&&menuOpen&&titleRoot.gameObject.activeSelf);
             smoke=true;NewGame(300);yield return PcIdle();smoke=false;yield return null;
@@ -131,6 +136,63 @@ namespace Moonlit.Unity
             Directory.CreateDirectory(SmokeRoot);
             File.WriteAllText(Path.Combine(SmokeRoot,"pc-input-audit-"+Screen.width+"x"+Screen.height+".json"),JsonUtility.ToJson(pcReport,true));
             Debug.Log("PC_INPUT_AUDIT "+pcReport.passed+" "+pcReport.checks.Count+" checks");
+            Application.Quit(pcReport.passed?0:1);
+        }
+
+        IEnumerator AutomaticVoiceAudit()
+        {
+            const string voiceAsset="A00_01_00_0000_0";
+            PutSetting(6,100);PutSetting(36,ushort.MaxValue);PutSetting(38,ushort.MaxValue);PutSetting(46,1);
+            PutSetting(28,50);PutSetting(92,50);
+            smoke=true;NewGame(300);yield return PcIdle();smoke=false;
+            if(busy||!machine.State.awaitingLine)throw new InvalidOperationException("Could not prepare the dialogue fixture");
+            CompleteTextReveal();
+
+            IEnumerator StartVoice()
+            {
+                machine.State.audio.RemoveAll(channel=>channel.channel==-1);
+                machine.State.audio.Add(new Moonlit.Core.AudioChannel{channel=-1,asset=voiceAsset});
+                playing.Remove(-1);
+                yield return SyncNativeAudio(null);
+                if(!channels.TryGetValue(-1,out var source)||source.clip==null||!source.isPlaying)
+                    throw new InvalidOperationException("The real story voice fixture did not play");
+            }
+
+            yield return StartVoice();
+            var voice=channels[-1];
+            PcCheck("Actual story voice is audible",voice.volume>0);
+            int line=machine.State.lineId;
+            HandlePcInput(new PcInput{automatic=true});
+            revealedAt=Time.unscaledTime-1;
+            float deadline=Time.realtimeSinceStartup+voice.clip.length+2;
+            while(voice.isPlaying&&machine.State.lineId==line&&!busy&&Time.realtimeSinceStartup<deadline)
+            {
+                HandlePcInput(default);
+                yield return null;
+            }
+            PcCheck("Auto holds the dialogue until the real voice ends",machine.State.lineId==line&&!busy&&!voice.isPlaying);
+            HandlePcInput(default);
+            yield return PcIdle();
+            PcCheck("Auto advances after voice completion",machine.State.lineId!=line);
+
+            auto=false;CompleteTextReveal();yield return StartVoice();
+            line=machine.State.lineId;
+            HandlePcInput(new PcInput{enter=true});
+            yield return PcIdle();
+            PcCheck("Manual advance still interrupts the voice when configured",machine.State.lineId!=line&&!voice.isPlaying);
+
+            auto=false;CompleteTextReveal();PutSetting(6,0);yield return StartVoice();
+            PcCheck("Voice is playing through a muted channel",voice.isPlaying&&voice.volume==0);
+            line=machine.State.lineId;
+            HandlePcInput(new PcInput{automatic=true});
+            revealedAt=Time.unscaledTime-1;
+            HandlePcInput(default);
+            yield return PcIdle();
+            PcCheck("Muted voice does not delay auto advance",machine.State.lineId!=line);
+
+            pcReport.passed=pcReport.isolatedSaveDataChecked&&pcReport.checks.All(check=>check.passed);
+            Directory.CreateDirectory(SmokeRoot);
+            File.WriteAllText(Path.Combine(SmokeRoot,"auto-voice-audit.json"),JsonUtility.ToJson(pcReport,true));
             Application.Quit(pcReport.passed?0:1);
         }
     }
