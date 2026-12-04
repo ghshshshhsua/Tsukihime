@@ -117,7 +117,7 @@ namespace Moonlit.Unity
                 OpenNativeGallery(0);OpenNativeGallery(1);yield return null;yield return null;
                 UiCheck("Returning to Music cannot revive its previous request",!galleryMusic.isPlaying&&galleryMusicGeneration>previousGeneration);
             }
-            var cg=nativeUi.Data.cgEntries.FirstOrDefault(e=>resources.Has(CgAsset(e.file)));
+            var cg=GalleryCgCatalogue().FirstOrDefault(e=>resources.Has(CgAsset(e.file)));
             UiCheck("Original CG key resolves source filename",cg!=null&&CgAsset(cg.file)==Path.GetFileNameWithoutExtension(cg.file));
             if(cg!=null)
             {

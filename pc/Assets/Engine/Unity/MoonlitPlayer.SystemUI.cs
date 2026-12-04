@@ -16,8 +16,7 @@ namespace Moonlit.Unity
             Art("Original system title background",pauseRoot,"menu/02",Vector2.zero,new Vector2(1920,392));
             Art("Original system scene title panel",pauseRoot,"menu/03",new Vector2(752,0),new Vector2(1168,80));
             Art("Original system title underline",pauseRoot,"menu/07",new Vector2(0,-72),new Vector2(1920,16));
-            var phase=nativeUi.Data.phaseRects[0];var phaseImage=SpriteArt("Original phase title",pauseRoot,"menu/04",phase.Rect,new Vector2(8,0),new Vector2(phase.width,phase.height));
-            if(ChinesePresentation){phaseImage.color=Color.clear;ChineseHeading(pauseRoot,"系统菜单",22,0,37);}
+            var phase=nativeUi.Data.phaseRects[0];SpriteArt("Original phase title",pauseRoot,"menu/04",phase.Rect,new Vector2(8,0),new Vector2(phase.width,phase.height));
             Action[] actions={()=>OpenSlots(false),()=>OpenSlots(true),OpenConfig,OpenNativeSystemFourth,RequestNativeReturnToTitle};
             for(int i=0;i<5;i++){int item=i;NativeButton(197+i,pauseRoot,80,105+75*i,()=>actions[item]());}
             systemCursorLine=Art("Original system cursor line",pauseRoot,"menu/06",Vector2.zero,new Vector2(224,56));

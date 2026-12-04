@@ -28,7 +28,7 @@ namespace Moonlit.Unity
         void StopNativeMovie()
         {
             moviePlaybackGeneration++;moviePlaybackDone=true;moviePlaybackStarted=false;movieDecoderEnded=false;storyMovieKey=null;moviePresentation=null;movieSkipPressed=false;
-            ClearChineseStoryCaption();
+            if(storyPrologueSubtitle!=null){storyPrologueSubtitle.gameObject.SetActive(false);Destroy(storyPrologueSubtitle.gameObject);storyPrologueSubtitle=null;}
             if(video!=null)MeasureMovieEnd("StopNativeMovie.VideoStop",video.Stop);if(movieImage!=null)movieImage.gameObject.SetActive(false);
             if(movieImage!=null&&movieOriginalSibling>=0)movieImage.transform.SetSiblingIndex(movieOriginalSibling);
             if(movieFadeCover!=null)movieFadeCover.gameObject.SetActive(false);if(movieCueSource!=null)movieCueSource.Stop();
@@ -59,7 +59,7 @@ namespace Moonlit.Unity
         {
             if(!NativeStoryMovieActive||moviePresentation==null)return;
             bool active=!movieDecoderEnded&&video.isPlaying;
-            TickChineseMovieCaption(storyChineseCaption,active?video.time:-1);
+            UpdatePrologueSubtitle(storyPrologueSubtitle,active?video.time:-1);
             moviePresentation.Tick(frames,active?(float)video.time:0,video.isPrepared,active,movieSkipPressed);movieSkipPressed=false;
             if(moviePresentation.initialCue)StartCoroutine(PlayNativeMovieCue(moviePlaybackGeneration));
             if(moviePresentation.startTitleMusic&&machine!=null)StartCoroutine(SyncAudio(machine.StartNativeMovieTitleMusic()));
@@ -87,7 +87,8 @@ namespace Moonlit.Unity
             yield return PrepareNativeMovieAudio(id,generation);
             if(generation!=moviePlaybackGeneration||moviePlaybackDone)yield break;
             if(movieTexture==null)movieTexture=new RenderTexture(1920,1080,0);
-            video.targetTexture=movieTexture;movieImage.texture=movieTexture;string localizedMovie=ChineseMovieFile(key);string moviePath=localizedMovie;
+            video.targetTexture=movieTexture;movieImage.texture=movieTexture;string moviePath=ChineseMovieFile(key);
+            bool hasChineseMovie=moviePath!=null;
             if(moviePath==null)yield return GameFiles.ResolveFileAsync(resources.VirtualPathFor(key),path=>moviePath=path);
             if(generation!=moviePlaybackGeneration||moviePlaybackDone)yield break;
             video.url=moviePath;video.isLooping=false;video.Prepare();
@@ -99,7 +100,7 @@ namespace Moonlit.Unity
             }
             if(generation!=moviePlaybackGeneration)yield break;
             if(!video.isPrepared||moviePlaybackDone){Record("動画の準備に失敗しました: "+key);StopNativeMovie();yield break;}
-            storyChineseCaption=BuildChineseMovieCaption(movieImage.transform,key,localizedMovie!=null);
+            storyPrologueSubtitle=BuildPrologueSubtitle(movieImage.transform,key,hasChineseMovie);
             ApplyNativeMovieAudioSettings();movieImage.gameObject.SetActive(true);video.Play();
         }
         IEnumerator WaitNativeMovie()

@@ -16,11 +16,12 @@ namespace Moonlit.Unity
   IEnumerator AuditNativeCgViewerControls()
   {
    var saved=galleryProgress.images;var savedEntered=galleryProgress.entered.ToList();
-   var first=nativeUi.Data.cgEntries.First(e=>resources.Has(CgAsset(e.file)));
-   var cropped=nativeUi.Data.cgEntries.First(e=>(e.left!=0||e.top!=0)&&resources.Has(CgAsset(e.file)));
+   var first=GalleryCgCatalogue().First(e=>resources.Has(CgAsset(e.file)));
+   var cropped=GalleryCgCatalogue().First(e=>(e.left!=0||e.top!=0)&&resources.Has(CgAsset(e.file)));
    try
    {
     galleryProgress.images=new System.Collections.Generic.List<string>{CgAsset(first.file),CgAsset(cropped.file)};
+    if(cropped.group==112&&!galleryProgress.entered.Contains(226))galleryProgress.entered.Add(226);
     OpenNativeGallery(0);TickGalleryPresentation(31);OpenNativeCgEntry(first);
     while(CgTransitionActive&&nativeCgTransition.Progress<.3f)yield return null;
     yield return CaptureFrame(Path.Combine(SmokeRoot,"ui-native-cg-enter-mid.png"));
@@ -33,9 +34,12 @@ namespace Moonlit.Unity
     yield return CaptureFrame(Path.Combine(SmokeRoot,"ui-native-cg-change-mid.png"));yield return WaitNativeCgAuditTransition();
     UiCheck("CG next key crosses group boundary",nativeCgEntries[nativeCgVariant]==cropped);
     var texture=nativeCgImage.texture;var uv=nativeCgImage.uvRect;
-    // Independent original a3180 loader result for IMG2303: 2880x1830
-    // logical pixels over a 1920x1220 exported texture, crop (900,516,1980,1048).
-    UiCheck("CG actual image uses original logical crop coordinates",CgAsset(cropped.file)=="IMG2303"&&Mathf.Abs(uv.x-.3125f)<.00001f&&Mathf.Abs(uv.y-(1-1564f/1830))<.00001f&&Mathf.Abs(uv.width-.6875f)<.00001f&&Mathf.Abs(uv.height-1048f/1830)<.00001f);
+    // The Windows catalogue uses IMG1888 for this fixture. The full native
+    // catalogue reaches IMG2303 first. Both require logical, not stored, dimensions.
+    float sourceWidth=cropped.group==112?2106:2880,sourceHeight=cropped.group==112?1792:1830;
+    UiCheck("CG actual image uses original logical crop coordinates",(CgAsset(cropped.file)=="IMG1888"||CgAsset(cropped.file)=="IMG2303")&&
+     Mathf.Abs(uv.x-cropped.left/sourceWidth)<.00001f&&Mathf.Abs(uv.y-(1-(cropped.top+cropped.height)/sourceHeight))<.00001f&&
+     Mathf.Abs(uv.width-cropped.width/sourceWidth)<.00001f&&Mathf.Abs(uv.height-cropped.height/sourceHeight)<.00001f);
     UiCheck("CG actual image geometry uses crop dimensions",nativeCgImage.rectTransform.sizeDelta==new Vector2(cropped.width,cropped.height));
     HandlePcInput(new PcInput{wheel=100});UiCheck("CG wheel stops at original maximum",Mathf.Abs(nativeCgZoom-nativeCgGeometry.Maximum)<.00001f);
     HandlePcInput(new PcInput{rollback=true});UiCheck("CG reset restores fit and center",Mathf.Abs(nativeCgZoom-nativeCgGeometry.Minimum)<.00001f&&nativeCgImage.rectTransform.anchoredPosition.sqrMagnitude<.00001f);
@@ -45,7 +49,7 @@ namespace Moonlit.Unity
     HandlePcInput(new PcInput{navLeft=true});yield return WaitNativeCgAuditTransition();UiCheck("CG previous wraps global unlocked list",nativeCgEntries[nativeCgVariant]==cropped);
     HandlePcInput(new PcInput{escape=true});yield return WaitNativeCgAuditTransition();UiCheck("CG escape returns to gallery",!CgViewerOpen&&auxiliaryPage=="native-gallery");
     UiCheck("CG cross-group return selects current picture",galleryCgGroup==-1&&galleryCgGridEntries[galleryCgSelection]==cropped);
-    var pair=nativeUi.Data.cgEntries.Where(e=>resources.Has(CgAsset(e.file))).GroupBy(e=>e.group).First(g=>g.Count()>=2).Take(2).ToArray();
+    var pair=GalleryCgCatalogue().Where(e=>resources.Has(CgAsset(e.file))&&CgUnlockRules.SeenBit(CgAsset(e.file))>=0).GroupBy(e=>e.group).First(g=>g.Count()>=2).Take(2).ToArray();
     galleryProgress.images=pair.Select(e=>CgAsset(e.file)).ToList();OpenNativeGallery(0);TickGalleryPresentation(31);
     HandlePcInput(new PcInput{enter=true});UiCheck("CG multiple unlocked members open subgrid",galleryCgGroup==pair[0].group&&!CgViewerOpen&&galleryCgGridEntries.SequenceEqual(pair));
     yield return new WaitForEndOfFrame();yield return CaptureFrame(Path.Combine(SmokeRoot,"ui-native-cg-variants.png"));
@@ -55,7 +59,7 @@ namespace Moonlit.Unity
     HandlePcInput(new PcInput{escape=true});UiCheck("CG subgrid back returns to main grid",galleryCgGroup==-1&&auxiliaryPage=="native-gallery"&&galleryCgGridEntries.Length==1);
     galleryProgress.images=new System.Collections.Generic.List<string>{CgAsset(first.file)};OpenNativeGallery(0);TickGalleryPresentation(31);HandlePcInput(new PcInput{enter=true});yield return WaitNativeCgAuditTransition();
     UiCheck("CG single unlocked member bypasses subgrid",CgViewerOpen&&galleryCgGroup==-1);
-    CloseNativeCg();var mirrored=nativeUi.Data.cgEntries.First(e=>e.flags!=0&&resources.Has(CgAsset(e.file)));
+    CloseNativeCg();var mirrored=GalleryCgCatalogue().First(e=>e.flags!=0&&resources.Has(CgAsset(e.file)));
     if(!galleryProgress.entered.Contains(4))galleryProgress.entered.Add(4);
     galleryProgress.images=new System.Collections.Generic.List<string>{CgAsset(mirrored.file)};OpenNativeGallery(0);TickGalleryPresentation(31);
     var thumb=galleryPage.GetComponentsInChildren<RawImage>().First(x=>x.name=="Original thumbnail "+mirrored.thumbnail);

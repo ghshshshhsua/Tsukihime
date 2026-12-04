@@ -93,12 +93,12 @@ namespace Moonlit.Unity
                 AuditCheckResult("audio loading survives fade channel removal",asyncYields>0&&!machine.State.audio.Contains(expiring)&&channels.TryGetValue(11,out var loaded)&&loaded.clip!=null,"fresh cache / "+asyncYields+" async yields / expired="+!machine.State.audio.Contains(expiring));
             }
             finally {StopAudio();machine.State.audio.Remove(expiring);machine.State.audio.Remove(remaining);foreach(int id in new[]{10,11})if(channels.TryGetValue(id,out var source))source.clip=null;resources.Dispose();resources=retainedResources;}
-            var cgGroup=nativeUi.Data.cgEntries.Where(e=>resources.Has(CgAsset(e.file))).GroupBy(e=>e.group).FirstOrDefault(g=>g.Select(e=>CgAsset(e.file)).Distinct().Count()>1);
+            var cgGroup=GalleryCgCatalogue().Where(e=>resources.Has(CgAsset(e.file))&&CgUnlockRules.SeenBit(CgAsset(e.file))>=0).GroupBy(e=>e.group).FirstOrDefault(g=>g.Select(e=>CgAsset(e.file)).Distinct().Count()>1);
             if(cgGroup!=null)
             {
                 var keys=cgGroup.Select(e=>CgAsset(e.file)).Distinct().Take(2).ToArray();foreach(var key in keys)if(!galleryProgress.images.Contains(key))galleryProgress.images.Add(key);
                 OpenNativeGallery(0);TickGalleryPresentation(31);OpenNativeCgImage(keys[0]);yield return WaitNativeCgAuditTransition();
-                var expectedEntries=nativeUi.Data.cgEntries.Where(e=>NativeCgIsUnlocked(e)&&resources.Has(CgAsset(e.file))).ToArray();
+                var expectedEntries=UnlockedGalleryCgs().ToArray();
                 AuditCheckResult("CG viewer preserves global unlocked member sequence",nativeCgEntries.SequenceEqual(expectedEntries)&&nativeCgVariants.Contains(keys[1]),nativeCgEntries.Length+" records, including distinct crops of same image");
                 var nextEntry=expectedEntries[(nativeCgVariant+1)%expectedEntries.Length];CycleNativeCg(1);yield return WaitNativeCgAuditTransition();
                 AuditCheckResult("CG next selects actual global member and crop",nativeCgEntries[nativeCgVariant]==nextEntry&&nativeCgImage.name==CgAsset(nextEntry.file)&&nativeCgImage.texture!=null&&nativeCgImage.rectTransform.sizeDelta==new Vector2(nextEntry.width,nextEntry.height),nativeCgImage.name);

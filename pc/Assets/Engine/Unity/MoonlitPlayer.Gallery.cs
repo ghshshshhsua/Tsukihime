@@ -42,13 +42,7 @@ namespace Moonlit.Unity
         }
         RawImage GallerySprite(int address,Transform parent)
         {
-            var d=nativeUi.Data.gallerySprites.First(s=>s.address==address);var art=Art("Original gallery sprite "+address.ToString("x"),parent,d.key,new Vector2(d.x,-d.y),new Vector2(d.width*d.scaleX,d.height*d.scaleY));art.uvRect=new Rect(d.left/art.texture.width,1-(d.top+d.height)/art.texture.height,d.width/art.texture.width,d.height/art.texture.height);art.rectTransform.localRotation=Quaternion.Euler(0,0,-d.rotation);
-            if(ChinesePresentation)
-            {
-                string heading=address switch { 0x337330=>"CG 欣赏", 0x34bce8=>"影片欣赏", 0x337498=>"结局列表", _=>null };
-                if(heading!=null){art.color=Color.clear;ChineseHeading(parent,heading,d.x,d.y,40);}
-            }
-            return art;
+            var d=nativeUi.Data.gallerySprites.First(s=>s.address==address);var art=Art("Original gallery sprite "+address.ToString("x"),parent,d.key,new Vector2(d.x,-d.y),new Vector2(d.width*d.scaleX,d.height*d.scaleY));art.uvRect=new Rect(d.left/art.texture.width,1-(d.top+d.height)/art.texture.height,d.width/art.texture.width,d.height/art.texture.height);art.rectTransform.localRotation=Quaternion.Euler(0,0,-d.rotation);return art;
         }
         void OpenNativeGallery(int tab)
         {
@@ -97,7 +91,7 @@ namespace Moonlit.Unity
             }
             if(entries.Length>0){galleryCgCursor=GallerySprite(0x44eb88,content).rectTransform;SelectNativeCgGridEntry(Mathf.Clamp(galleryCgSelection,0,entries.Length-1));}else galleryCgCursor=null;
         }
-        NativeCgEntry[] NativeCgPageEntries()=>CgMainEntries(nativeUi.Data.cgEntries.Where(NativeCgIsUnlocked));
+        NativeCgEntry[] NativeCgPageEntries()=>CgMainEntries(UnlockedGalleryCgs());
         void OpenNativeCgImage(string key)=>OpenGroupedCg(key);
         void BuildNativeMusicPage()
         {
