@@ -4,7 +4,7 @@
 
 ## 简体中文 Mod
 
-在 [GitHub Releases](https://github.com/ghshshshhsua/moonlit-pc-port/releases) 下载 `Moonlit-PC-Official-ZH-Hans-Mod-1.0.zip`。它包含 `Mods/OfficialChinese/mod.json` 和完整的 `mod.pak`。退出游戏后，将压缩包里的 `Mods` 合并到与 `月姫.exe` 同级的游戏目录，再使用 `ゲーム設定.exe` 选择简体中文。仅适用于基线资源匹配、支持 `OfficialChinese` 的 PC Unity 移植版。剧情、对白和选项已适配简体中文，部分界面、图片内文字和视频字幕沿用本体资源。
+在 [GitHub Releases](https://github.com/ghshshshhsua/Tsukihime/releases) 下载 `Moonlit-PC-Official-ZH-Hans-Mod-1.0.zip`。它包含 `Mods/OfficialChinese/mod.json` 和完整的 `mod.pak`。退出游戏后，将压缩包里的 `Mods` 合并到与 `月姫.exe` 同级的游戏目录，再使用 `ゲーム設定.exe` 选择简体中文。仅适用于基线资源匹配、支持 `OfficialChinese` 的 PC Unity 移植版。剧情、对白和选项已适配简体中文，部分界面、图片内文字和视频字幕沿用本体资源。
 
 《月姫》及官方简中内容的权利归各自权利人所有。此仓库是 PC 移植项目。
 
