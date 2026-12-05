@@ -12,6 +12,7 @@
 *.7z
 *.rar
 *.apk
+*.onnx
 *.xci
 *.nsp
 *.jks
@@ -26,3 +27,4 @@
 /pc/Assets/Branding/
 /pc/Assets/ModBuild/
 /pc/Assets/Resources/Fonts/
+**/ChineseMedia/

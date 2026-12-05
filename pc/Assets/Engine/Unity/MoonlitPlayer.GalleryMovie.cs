@@ -85,7 +85,13 @@ namespace Moonlit.Unity
                 galleryVideo.errorReceived+=(v,error)=>{galleryMovieFailed=true;Record("Gallery movie: "+error);};
             }
             if(galleryMovieTexture==null){galleryMovieTexture=new RenderTexture(1920,1080,0);galleryMovieTexture.Create();}
-            galleryMovieImage.texture=galleryMovieTexture;galleryVideo.targetTexture=galleryMovieTexture;string moviePath=null;yield return GameFiles.ResolveFileAsync(resources.VirtualPathFor("MOVIE:"+id),path=>moviePath=path);if(generation!=galleryMovieGeneration)yield break;galleryVideo.url=moviePath;galleryVideo.Prepare();
+            galleryMovieImage.texture=galleryMovieTexture;galleryVideo.targetTexture=galleryMovieTexture;
+            string key="MOVIE:"+id;string moviePath=ChineseMovieFile(key);
+            bool hasChineseMovie=moviePath!=null;
+            if(moviePath==null)yield return GameFiles.ResolveFileAsync(resources.VirtualPathFor(key),path=>moviePath=path);
+            if(generation!=galleryMovieGeneration)yield break;
+            var prologueSubtitle=BuildPrologueSubtitle(galleryMovieImage.transform,key,hasChineseMovie);
+            galleryVideo.url=moviePath;galleryVideo.Prepare();
             float deadline=Time.realtimeSinceStartup+15;
             while(!galleryVideo.isPrepared&&!galleryMovieFailed&&Time.realtimeSinceStartup<deadline){yield return null;if(generation!=galleryMovieGeneration)yield break;}
             if(galleryVideo.isPrepared&&!galleryMovieFailed)
@@ -100,6 +106,7 @@ namespace Moonlit.Unity
             else {Record("Original gallery movie prepare failed: "+id);galleryMoviePresentation.BeginReturn();}
             while(galleryMoviePresentation.phase==2)
             {
+                UpdatePrologueSubtitle(prologueSubtitle,galleryVideo.isPlaying?galleryVideo.time:-1);
                 galleryMoviePresentation.Tick(Time.unscaledDeltaTime,(float)galleryVideo.time,galleryMovieEnded||galleryMovieFailed||!galleryVideo.isPlaying);
                 if(galleryMoviePresentation.startTitleMusic)StartCoroutine(PlayGalleryMovieTitleCue(generation));
                 ApplyGalleryMovieCover();yield return null;if(generation!=galleryMovieGeneration)yield break;

@@ -21,7 +21,7 @@ namespace Moonlit.Unity
         }
         Text Label(string name,Transform parent,Vector2 pos,Vector2 size,int fontSize,string text,Color color)
         {
-            var r=Rect(name,parent,new Vector2(0,1),pos,size);var t=r.gameObject.AddComponent<Text>();t.font=originalUi.Font(name=="NVL"||name=="Choice text"?"story":name=="Toast"?"caption":"system");t.fontSize=fontSize;t.text=text;t.color=color;t.raycastTarget=false;t.supportRichText=false;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;t.lineSpacing=1.65f;if(name=="NVL"||name=="Choice text"){var fallback=r.gameObject.AddComponent<OriginalFontFallback>();fallback.Initialize(t,originalUi);t.text=fallback.Prepare(text);}originalLabels.Add(t);return t;
+            var r=Rect(name,parent,new Vector2(0,1),pos,size);var t=r.gameObject.AddComponent<Text>();t.font=originalUi.Font(name=="NVL"||name=="Choice text"||ChinesePresentation?"story":name=="Toast"?"caption":"system");t.fontSize=fontSize;t.text=text;t.color=color;t.raycastTarget=false;t.supportRichText=false;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;t.lineSpacing=1.65f;if(name=="NVL"||name=="Choice text"){var fallback=r.gameObject.AddComponent<OriginalFontFallback>();fallback.Initialize(t,originalUi);t.text=fallback.Prepare(text);}originalLabels.Add(t);return t;
         }
         RawImage Art(string name,Transform parent,string key,Vector2 pos,Vector2 size,float alpha=1)
         {

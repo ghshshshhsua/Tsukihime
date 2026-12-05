@@ -13,6 +13,7 @@ namespace Moonlit.Unity
         private readonly System.Collections.Generic.Dictionary<int,NativeFilter> filters;public NativeFilter Filter(int id)=>filters.TryGetValue(id,out var f)?f:null;
         private readonly string root,supportRoot; private readonly Dictionary<string,Media> media;
         private readonly Dictionary<string,Texture> images=new Dictionary<string,Texture>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string,Texture2D> zoomArtwork=new Dictionary<string,Texture2D>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<Texture,bool> imageTransparency=new Dictionary<Texture,bool>();
         private readonly Dictionary<int,Texture2D> cropMasks=new Dictionary<int,Texture2D>();
         private readonly Dictionary<int,Texture2D> transitionMasks=new Dictionary<int,Texture2D>();
@@ -33,7 +34,7 @@ namespace Moonlit.Unity
         {
             if(images.TryGetValue(key,out var cached)) {imageLru.Remove(key);imageLru.AddLast(key);return cached;}
             Texture image;
-            if(!GameFiles.Exists(VirtualPathFor(key)))image=GenerateVariant(key);
+            if(UsesFaceComposition(key)||!GameFiles.Exists(VirtualPathFor(key)))image=GenerateVariant(key);
             else
             {
                 var decoded=new Texture2D(2,2,TextureFormat.RGBA32,false,false){name=key,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
@@ -42,6 +43,26 @@ namespace Moonlit.Unity
             }
             if(image is RenderTexture)imageTransparency[image]=true;
             images.Add(key,image);imageLru.AddLast(key);return image;
+        }
+        public Texture StageImage(string key)
+        {
+            int scale=key.Equals("BOY_A_00_00_N00",StringComparison.OrdinalIgnoreCase)?4:
+                      key.Equals("IMG1512",StringComparison.OrdinalIgnoreCase)?2:0;
+            if(scale==0)return Image(key);
+            if(zoomArtwork.TryGetValue(key,out var cached))return cached;
+            var source=media[key];
+            string path=Path.Combine(supportRoot,"ZoomArtwork",source.key+".png");
+            if(!GameFiles.Exists(path))return Image(key);
+            var artwork=new Texture2D(2,2,TextureFormat.RGBA32,false,false)
+            {name=source.key,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            if(!artwork.LoadImage(GameFiles.ReadAllBytes(path),true)||artwork.width!=source.width*scale||
+                artwork.height!=source.height*scale)
+            {
+                UnityEngine.Object.Destroy(artwork);
+                throw new InvalidDataException("Invalid zoom artwork: "+source.key);
+            }
+            zoomArtwork.Add(key,artwork);
+            return artwork;
         }
         // Transparency metadata is used by diagnostic pixel invariants. Both
         // opaque and transparent art now use the complete group renderer.
@@ -70,6 +91,11 @@ namespace Moonlit.Unity
         }
         public void TrimImages(HashSet<string> active)
         {
+            if(zoomArtwork.Count>0)
+            {
+                foreach(var key in zoomArtwork.Keys.Where(key=>!active.Contains(key)).ToArray())
+                {DestroyImage(zoomArtwork[key]);zoomArtwork.Remove(key);}
+            }
             long bytes=images.Values.Sum(t=>(long)t.width*t.height*4);
             var node=imageLru.First;
             while(bytes>256L*1024*1024 && node!=null)
@@ -101,6 +127,6 @@ namespace Moonlit.Unity
             foreach(var key in clips.Keys.ToArray()) if(clips.Count>12 && !active.Contains(key)) {UnityEngine.Object.Destroy(clips[key]);clips.Remove(key);}
         }
         static void DestroyImage(Texture texture){if(texture is RenderTexture target)target.Release();UnityEngine.Object.Destroy(texture);}
-        public void Dispose() {variantBlur.Dispose();DisposeStoryEffects();foreach(var image in images.Values) DestroyImage(image);foreach(var mask in cropMasks.Values)UnityEngine.Object.Destroy(mask);foreach(var mask in transitionMasks.Values)UnityEngine.Object.Destroy(mask);foreach(var clip in clips.Values) UnityEngine.Object.Destroy(clip);images.Clear();imageTransparency.Clear();clips.Clear();}
+        public void Dispose() {variantBlur.Dispose();DisposeStoryEffects();foreach(var image in images.Values) DestroyImage(image);foreach(var image in zoomArtwork.Values) DestroyImage(image);foreach(var mask in cropMasks.Values)UnityEngine.Object.Destroy(mask);foreach(var mask in transitionMasks.Values)UnityEngine.Object.Destroy(mask);foreach(var clip in clips.Values) UnityEngine.Object.Destroy(clip);images.Clear();zoomArtwork.Clear();imageTransparency.Clear();clips.Clear();}
     }
 }

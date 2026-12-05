@@ -108,7 +108,7 @@ namespace Moonlit.Unity
             var overlay=new IndexedResourcePack(path);
             try
             {
-                if(!overlay.Encrypted)throw new InvalidDataException("Updates and Mods must use encrypted TSUKIPK2: "+Path.GetFileName(path));
+                if(!overlay.Encrypted)throw new InvalidDataException("Updates and Mods must use encrypted packs: "+Path.GetFileName(path));
                 foreach(var entry in overlay.Entries)
                 {
                     if(!entry.Path.StartsWith("Content/",StringComparison.OrdinalIgnoreCase)&&!entry.Path.StartsWith("Support/",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Unknown overlay resource namespace: "+entry.Path);

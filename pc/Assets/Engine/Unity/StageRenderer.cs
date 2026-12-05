@@ -10,7 +10,14 @@ namespace Moonlit.Unity
     // Composite a committed native display buffer. Script edits stay pending until FADS.
     public sealed class StageRenderer : IDisposable
     {
+        internal static readonly int ArtworkMagnification = Shader.PropertyToID("_ArtworkMagnification");
+        internal static readonly int ArtworkUseCoverage = Shader.PropertyToID("_ArtworkUseCoverage");
+        internal static readonly int ArtworkSource = Shader.PropertyToID("_ArtworkSource");
         readonly ResourceStore resources;readonly RawImage output;readonly Camera camera;readonly Canvas renderCanvas;readonly RectTransform planes,focusParent;
+        readonly ArtCnnStage artCnn = new ArtCnnStage();
+        bool artCnnRefresh;
+        public bool ArtCnnAvailable => artCnn.Available;
+        public int ArtCnnCompleted => artCnn.Completed;
         readonly Dictionary<int,Material> materials=new Dictionary<int,Material>();readonly Shader layerShader;
         RenderTexture current,previous,mixed,presented;readonly Material dissolve;readonly Dictionary<int,RawImage> views=new Dictionary<int,RawImage>();
         public int RenderWidth=>current.width;
@@ -46,7 +53,13 @@ namespace Moonlit.Unity
         }
         public void UpdateOutputSize()
         {
-            if(EnsureRenderSize()&&presentedState!=null)Sync(presentedState);
+            bool resized = EnsureRenderSize();
+            if (artCnn.Poll()) artCnnRefresh = true;
+            if (presentedState == null ||
+                !(resized || artCnnRefresh && !IsTransitioning && !compositionTransitionPending && !compositionRt.HasTemporalFrame))
+                return;
+            artCnnRefresh = false;
+            Sync(presentedState);
         }
         readonly NativeGlobalFadeRenderer globalFadeRenderer;RuntimeState presentedState;
         readonly NativeCompositionRtRenderer compositionRt;NativeFocusLineGraphic focusLines;
@@ -119,9 +132,28 @@ namespace Moonlit.Unity
                 shakeX+=globalX;shakeY+=globalY;
                 NativeLayerOffset.Physical(savedLayer,out float offsetX,out float offsetY);
                 rect.anchoredPosition=new Vector2((float)layer.x*4-960+shakeX+offsetX,540-y-shakeY-offsetY);rect.localScale=new Vector3((float)(layer.uniformScale*layer.scaleX),(float)(layer.uniformScale*layer.scaleY),1);rect.localRotation=Quaternion.Euler(0,0,-NativeSpriteRotation.Degrees(layer.rotation));
-                if(resources.Has(layer.asset)){view.texture=resources.Image(layer.asset);view.color=new Color((float)layer.red,(float)layer.green,(float)layer.blue,(float)layer.alpha);}
+                if(resources.Has(layer.asset)){view.texture=resources.StageImage(layer.asset);view.color=new Color((float)layer.red,(float)layer.green,(float)layer.blue,(float)layer.alpha);}
                 else if(layer.asset=="WHITE"||layer.asset=="BLACK"){view.texture=Texture2D.whiteTexture;var color=layer.asset=="WHITE"?Color.white:Color.black;color.a=(float)layer.alpha;view.color=color;}
                 else {view.gameObject.SetActive(false);continue;}
+                bool plainArtwork = Application.platform == RuntimePlatform.WindowsPlayer && info?.kind == "image" &&
+                    string.IsNullOrEmpty(info.variantBase) && view.texture is Texture2D &&
+                    layer.blend == 0 && layer.filter == 0 && layer.nativeNoiseMode == 0;
+                var originalArtwork = view.texture;
+                if (artCnn.Enabled && artCnn.Available && plainArtwork &&
+                    (savedLayer.nativeStra == null || savedLayer.nativeStra.mode == 0) && layer.priority > 0 && layer.alpha > 0 &&
+                    layer.brightness == 1 && layer.contrast == 1 &&
+                    view.texture.width == info.width && view.texture.height == info.height)
+                {
+                    float magnification = Mathf.Min(
+                        Mathf.Abs(rect.localScale.x) * width * current.width / (1920f * info.width),
+                        Mathf.Abs(rect.localScale.y) * height * current.height / (1080f * info.height));
+                    view.texture = artCnn.Select(view.texture, info.key, magnification,
+                        () => resources.ReadArtCnnArtwork(info.key));
+                }
+                bool enhanced = view.texture != originalArtwork;
+                materials[layer.slot].SetFloat(ArtworkUseCoverage, enhanced ? 1 : 0);
+                materials[layer.slot].SetTexture(ArtworkSource, enhanced ? originalArtwork : null);
+                materials[layer.slot].SetFloat(ArtworkMagnification,plainArtwork?1:0);
                 NativeLayerMaterial.Apply(materials[layer.slot],layer,resources.Filter(layer.filter));
                 // Current chapter has no STNS or property26 keys (original gate1a4).
                 NativeStraRenderer.ApplyToLayer(materials[layer.slot],savedLayer.nativeStra,info?.width??1920,info?.height??1080,savedLayer.nativeNoiseMode!=0);
@@ -154,6 +186,7 @@ namespace Moonlit.Unity
             if(focusLines==null&&state.nativeFocusLines!=null&&state.nativeFocusLines.phase!=0)focusLines=NativeFocusLineGraphic.Create(focusParent,resources.StoryEffect("focus-lines"));
             if(focusLines!=null){focusLines.SetState(state.nativeFocusLines);focusLines.transform.SetAsLastSibling();}
             Render();resources.TrimImages(new HashSet<string>(views.Values.Where(v=>v.texture!=null).Select(v=>v.texture.name),StringComparer.OrdinalIgnoreCase));
+            if (artCnn.Completed > 0) artCnn.Trim(new HashSet<Texture>(views.Values.Select(view => view.texture)));
         }
         public void Render()
         {
@@ -260,7 +293,7 @@ namespace Moonlit.Unity
             if(completed&&presentedState!=null){Sync(presentedState);return;}
             RefreshPresentation();
         }
-        public void Dispose(){if(focusLines!=null)UnityEngine.Object.Destroy(focusLines.gameObject);compositionRt.Dispose();foreach(var material in materials.Values)if(material!=null)UnityEngine.Object.Destroy(material);if(camera!=null){camera.targetTexture=null;UnityEngine.Object.Destroy(camera.gameObject);}if(renderCanvas!=null)UnityEngine.Object.Destroy(renderCanvas.gameObject);globalFadeRenderer.Dispose();if(dissolve!=null)UnityEngine.Object.Destroy(dissolve);if(RenderTexture.active==current||RenderTexture.active==previous||RenderTexture.active==mixed||RenderTexture.active==presented)RenderTexture.active=null;current.Release();previous.Release();mixed.Release();presented.Release();UnityEngine.Object.Destroy(current);UnityEngine.Object.Destroy(previous);UnityEngine.Object.Destroy(mixed);UnityEngine.Object.Destroy(presented);}
+        public void Dispose(){artCnn.Dispose();if(focusLines!=null)UnityEngine.Object.Destroy(focusLines.gameObject);compositionRt.Dispose();foreach(var material in materials.Values)if(material!=null)UnityEngine.Object.Destroy(material);if(camera!=null){camera.targetTexture=null;UnityEngine.Object.Destroy(camera.gameObject);}if(renderCanvas!=null)UnityEngine.Object.Destroy(renderCanvas.gameObject);globalFadeRenderer.Dispose();if(dissolve!=null)UnityEngine.Object.Destroy(dissolve);if(RenderTexture.active==current||RenderTexture.active==previous||RenderTexture.active==mixed||RenderTexture.active==presented)RenderTexture.active=null;current.Release();previous.Release();mixed.Release();presented.Release();UnityEngine.Object.Destroy(current);UnityEngine.Object.Destroy(previous);UnityEngine.Object.Destroy(mixed);UnityEngine.Object.Destroy(presented);}
     }
 }
 

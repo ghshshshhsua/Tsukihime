@@ -40,7 +40,13 @@ namespace Moonlit.Unity
         string SaveRoot=>IsVerification?Path.Combine(SmokeRoot,"temporary-save-data"):IsFullStoryContent?LegacyFullStorySaveRoot:Application.persistentDataPath;
         string SavePath=>Path.Combine(SaveRoot,"chapter01-save.json");
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Bootstrap() {if(Environment.GetCommandLineArgs().Any(a=>a.StartsWith("--blur-audit="))){new GameObject("Runtime blur audit").AddComponent<RuntimeBlurAudit>();return;}if(FindFirstObjectByType<MoonlitPlayer>()==null)new GameObject("Moonlit Player").AddComponent<MoonlitPlayer>();}
+        static void Bootstrap()
+        {
+            var args=Environment.GetCommandLineArgs();
+            if(args.Any(a=>a.StartsWith("--blur-audit="))){new GameObject("Runtime blur audit").AddComponent<RuntimeBlurAudit>();return;}
+            if(args.Any(a=>a.StartsWith("--face-audit="))){new GameObject("Face composition audit").AddComponent<FaceCompositionAudit>();return;}
+            if(FindFirstObjectByType<MoonlitPlayer>()==null)new GameObject("Moonlit Player").AddComponent<MoonlitPlayer>();
+        }
         IEnumerator Start()
         {
             GameFiles.Initialize(Application.streamingAssetsPath);
@@ -48,13 +54,14 @@ namespace Moonlit.Unity
             ConfigureDisplayCadence();AudioListener.volume=IsVerification?1:PlayerPrefs.GetFloat("Volume",1);
             if(FindFirstObjectByType<AudioListener>()==null)new GameObject("Audio Listener").AddComponent<AudioListener>();
             originalUi=new OriginalUiAssets(Path.Combine(Application.streamingAssetsPath,"OriginalUI"));font=originalUi.Font("system");
-            Directory.CreateDirectory(SaveRoot);nativeUi=new NativeUiCatalog(Path.Combine(Application.streamingAssetsPath,"OriginalUI"));LoadNativeSettings();BuildUI();
+            Directory.CreateDirectory(SaveRoot);nativeUi=new NativeUiCatalog(Path.Combine(Application.streamingAssetsPath,"OriginalUI"));LoadChinesePresentation();LoadNativeSettings();BuildUI();
             try {var root=ContentRoot;chapter=JsonUtility.FromJson<Chapter>(GameFiles.ReadAllText(Path.Combine(root,"chapter.json")));resources=new ResourceStore(chapter,root);stage=new StageRenderer(stageRoot,resources);status.text="";Debug.Log("Content mode: "+(GameFiles.IsPacked?"indexed resource pack":"development files"));}
             catch(Exception e) {ShowError(e);yield break;}
             // The opening performance fixture enters the fresh native script
             // itself. Do not prewarm the title decoder before its movie.
             if(Environment.GetCommandLineArgs().Contains("--moonlit-package-audit")){Application.runInBackground=true;yield return VerificationGuard(PackedReleaseAudit());yield break;}
             if(Environment.GetCommandLineArgs().Contains("--moonlit-branding-audit")){Application.runInBackground=true;yield return VerificationGuard(BrandingAudit());yield break;}
+            if(IsVerification&&Environment.GetCommandLineArgs().Contains("--moonlit-zh-presentation-probe")){Application.runInBackground=true;yield return VerificationGuard(ChinesePresentationAudit());yield break;}
             if(Environment.GetCommandLineArgs().Contains("--moonlit-mod-audit")){Application.runInBackground=true;yield return VerificationGuard(ChineseModAudit());yield break;}
             if(IsVerification&&Environment.GetCommandLineArgs().Contains("--moonlit-background-probe")){yield return VerificationGuard(BackgroundPlaybackAudit());yield break;}
             if(IsVerification){if(!Environment.GetCommandLineArgs().Contains("--moonlit-startup-performance"))ShowTitle();}else {yield return PlayPortStartupNotice();yield return PlayOriginalBoot();yield return PlayOriginalBootNotice();EnterNativeStartup();}
