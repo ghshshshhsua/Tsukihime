@@ -12,6 +12,7 @@
 *.7z
 *.rar
 *.apk
+*.onnx
 *.xci
 *.nsp
 *.jks

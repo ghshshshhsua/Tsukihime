@@ -3,6 +3,9 @@ Shader "Moonlit/NativeCompositionRt"
  Properties
  {
   [PerRendererData] _MainTex("Source",2D)="white"{}
+  [HideInInspector] _ArtworkMagnification ("Artwork magnification",Float)=0
+  [HideInInspector] _ArtworkUseCoverage ("Use original artwork coverage",Float)=0
+  [HideInInspector] _ArtworkSource ("Original artwork",2D)="white"{}
   _AuxTex("Second sampler",2D)="white"{}
   _SrcBlend("RGB source",Float)=5 _DstBlend("RGB destination",Float)=10
   _SrcBlendAlpha("Alpha source",Float)=1 _DstBlendAlpha("Alpha destination",Float)=1
@@ -24,6 +27,7 @@ Shader "Moonlit/NativeCompositionRt"
    #include "NativeCompositionBlend.cginc"
    #include "NativeStoryEffects.cginc"
    #include "NativeStraUv.cginc"
+   #include "NativeArtworkSampling.cginc"
    sampler2D _MainTex,_AuxTex;
    float4x4 _RtProjection;
    float4 _JobColor,_NativeScissor;
@@ -33,8 +37,8 @@ Shader "Moonlit/NativeCompositionRt"
    Output vert(Input v){Output o;o.vertex=_DirectRt!=0?mul(_RtProjection,v.vertex):UnityObjectToClipPos(v.vertex);o.uv=v.uv;o.color=_DirectRt!=0?_JobColor:v.color;o.pixel=float2(v.vertex.x,1080-v.vertex.y);return o;}
    float4 frag(Output i):SV_Target
    {
+    float4 source=SampleNativeArtwork(_MainTex,NativeStraSampleUv(i.uv));
     if(_ScissorEnabled!=0){float2 delta=i.pixel-_NativeScissor.xy;clip(delta);clip(_NativeScissor.zw-delta-.00001);}
-    float4 source=tex2D(_MainTex,NativeStraSampleUv(i.uv));
     if(_Mode==60)return float4(NativeNoiseRgb(i.pixel),1);
     if(_Mode==4)return float4(source.rgb,source.a*NativeTopMaskWeight(i.uv));
     if(_Mode==2)return float4(source.rgb*i.color.rgb,1);

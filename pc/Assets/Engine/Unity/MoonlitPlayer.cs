@@ -40,7 +40,13 @@ namespace Moonlit.Unity
         string SaveRoot=>IsVerification?Path.Combine(SmokeRoot,"temporary-save-data"):IsFullStoryContent?LegacyFullStorySaveRoot:Application.persistentDataPath;
         string SavePath=>Path.Combine(SaveRoot,"chapter01-save.json");
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Bootstrap() {if(Environment.GetCommandLineArgs().Any(a=>a.StartsWith("--blur-audit="))){new GameObject("Runtime blur audit").AddComponent<RuntimeBlurAudit>();return;}if(FindFirstObjectByType<MoonlitPlayer>()==null)new GameObject("Moonlit Player").AddComponent<MoonlitPlayer>();}
+        static void Bootstrap()
+        {
+            var args=Environment.GetCommandLineArgs();
+            if(args.Any(a=>a.StartsWith("--blur-audit="))){new GameObject("Runtime blur audit").AddComponent<RuntimeBlurAudit>();return;}
+            if(args.Any(a=>a.StartsWith("--face-audit="))){new GameObject("Face composition audit").AddComponent<FaceCompositionAudit>();return;}
+            if(FindFirstObjectByType<MoonlitPlayer>()==null)new GameObject("Moonlit Player").AddComponent<MoonlitPlayer>();
+        }
         IEnumerator Start()
         {
             GameFiles.Initialize(Application.streamingAssetsPath);
