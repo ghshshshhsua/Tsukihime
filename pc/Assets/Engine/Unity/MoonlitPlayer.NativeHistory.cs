@@ -32,7 +32,7 @@ namespace Moonlit.Unity
    // A loaded snapshot contains its current page, not the abandoned session's
    // transcript. Seed both history views from that same restored state.
    history.Clear();
-   for(int i=0;i<machine.State.pageLines.Count;i++){string text=Plain(machine.MessageAt(i));if(!string.IsNullOrEmpty(text))history.Add(text);}
+   for(int i=0;i<machine.State.pageLines.Count;i++){string text=TranscriptLine(i);if(!string.IsNullOrEmpty(text))history.Add(text);}
    nativeHistory.transcriptSequence=history.Count;
    CaptureNativeHistory(machine.State.awaitingLine?0:3,Math.Max(0,machine.State.pc-1));
   }
@@ -44,7 +44,7 @@ namespace Moonlit.Unity
    // uses the first PC so normal execution consumes that command again.
    snapshot.pc=entry.ResumePc;
    PreserveNativeGlobalProgress();StopExecution();machine.Restore(snapshot);ApplyNativeGlobalProgress(machine);nativeHistory.Rewind(newestOffset);RewindNativeAutoSaveCandidate();
-   NativeHistoryTranscript.Restore(history,nativeHistory,entry,Enumerable.Range(0,machine.State.pageLines.Count).Select(i=>Plain(machine.MessageAt(i))).Where(t=>!string.IsNullOrEmpty(t)));
+   NativeHistoryTranscript.Restore(history,nativeHistory,entry,Enumerable.Range(0,machine.State.pageLines.Count).Select(TranscriptLine).Where(t=>!string.IsNullOrEmpty(t)));
    StartCoroutine(Rebuild());return true;
   }
   void RollbackNativeHistory()

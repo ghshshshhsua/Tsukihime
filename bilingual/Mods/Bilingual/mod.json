@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "tsukihime.bilingual",
+  "name": "中日双语对照",
+  "version": "1.0",
+  "language": "zh-Hans",
+  "enabled": true,
+  "presentationOnly": true,
+  "baseChapterSha256": "50544cd50011cfe8e106f74492e935d51baf7f59e487127a0d5e8640bae085f4"
+}

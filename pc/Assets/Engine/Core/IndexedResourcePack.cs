@@ -7,7 +7,8 @@ using System.Text;
 namespace Moonlit.Core
 {
     // Version 2 authenticates the encrypted index and each independently encrypted
-    // payload. Version 1 is retained for local development fixtures.
+    // payload. TSUKIPD2 allows paths with identical content to share a payload.
+    // Version 1 is retained for local development fixtures.
     public sealed class IndexedResourcePack : IDisposable
     {
         public sealed class Entry
@@ -35,7 +36,7 @@ namespace Moonlit.Core
                     if(stream.Length<20)throw new InvalidDataException("Truncated resource header");
                     string magic=Encoding.ASCII.GetString(reader.ReadBytes(8));
                     if(magic=="TSUKIPK1")ReadLegacy(reader);
-                    else if(magic=="TSUKIPK2")ReadEncrypted(reader);
+                    else if(magic=="TSUKIPK2"||magic=="TSUKIPD2")ReadEncrypted(reader,magic=="TSUKIPD2");
                     else throw new InvalidDataException("Invalid resource pack signature");
                 }
             }
@@ -47,7 +48,7 @@ namespace Moonlit.Core
             if(index<20||index>stream.Length||count<0||count>1000000||count>(stream.Length-index)/53)throw new InvalidDataException("Invalid resource pack index bounds");
             stream.Position=index;ReadEntries(reader,count,index,false);ValidatePayloadLayout(index,20);
         }
-        void ReadEncrypted(BinaryReader reader)
+        void ReadEncrypted(BinaryReader reader,bool sharedPayloads)
         {
             Encrypted=true;
             if(stream.Length<76)throw new InvalidDataException("Truncated encrypted header");
@@ -65,7 +66,7 @@ namespace Moonlit.Core
                 if(count>plain.Length/109)throw new InvalidDataException("Invalid encrypted entry count");
                 using(var indexReader=new BinaryReader(plain,new UTF8Encoding(false,true),true))ReadEntries(indexReader,count,index,true);
             }
-            ValidatePayloadLayout(index,76);
+            ValidatePayloadLayout(index,76,sharedPayloads);
         }
         void ReadEntries(BinaryReader reader,int count,long index,bool encrypted)
         {
@@ -85,11 +86,23 @@ namespace Moonlit.Core
             }
             if(input.Position!=input.Length)throw new InvalidDataException("Unexpected trailing index bytes");
         }
-        void ValidatePayloadLayout(long index,long start)
+        void ValidatePayloadLayout(long index,long start,bool sharedPayloads=false)
         {
             long end=start;
+            Entry previous=null;
             foreach(var entry in entries.Values.OrderBy(e=>e.Offset).ThenBy(e=>e.CipherLength))
-            {if(entry.Offset!=end)throw new InvalidDataException("Overlapping or unindexed resource payload");end=checked(entry.Offset+entry.CipherLength);}
+            {
+                if(sharedPayloads && previous!=null && entry.Offset==previous.Offset)
+                {
+                    if(entry.Length!=previous.Length || entry.CipherLength!=previous.CipherLength ||
+                        !Equal(entry.IV,previous.IV) || !Equal(entry.Hash,previous.Hash) || !Equal(entry.Mac,previous.Mac))
+                        throw new InvalidDataException("Shared resource payload metadata mismatch");
+                    continue;
+                }
+                if(entry.Offset!=end)throw new InvalidDataException("Overlapping or unindexed resource payload");
+                end=checked(entry.Offset+entry.CipherLength);
+                previous=entry;
+            }
             if(end!=index)throw new InvalidDataException("Unindexed resource bytes");
         }
         static Aes CreateCipher(byte[] iv)

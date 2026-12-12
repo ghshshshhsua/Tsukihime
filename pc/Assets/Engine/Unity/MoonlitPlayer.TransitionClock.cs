@@ -28,6 +28,7 @@ namespace Moonlit.Unity
             FlushNativeStageSubmission();
             if(!nativeTransitionManual&&machine!=null&&stage!=null&&!menuOpen&&!backlog)stage.AdvanceCompositionFrame();
             if(body is NativeBodyText nativeBody)nativeBody.SetMessageShake(machine?.State.nativeMessageShake);
+            TickParallelPage();
             // PC controls provide the normal-game auto/skip and modal inputs.
             // Unmapped Switch acceleration/device bits remain disabled.
             TickNativeAutoScanNoticeAndMode(noticeFrames,NativeTitleSurface,menuOpen||backlog||textHidden,false,Fast);

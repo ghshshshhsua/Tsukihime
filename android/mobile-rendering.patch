@@ -1,0 +1,50 @@
+--- a/Assets/Engine/Unity/StageRenderer.cs
++++ b/Assets/Engine/Unity/StageRenderer.cs
+@@ -10,6 +10,7 @@
+     // Composite a committed native display buffer. Script edits stay pending until FADS.
+     public sealed class StageRenderer : IDisposable
+     {
++        internal static readonly int ArtworkMagnification = Shader.PropertyToID("_ArtworkMagnification");
+         readonly ResourceStore resources;readonly RawImage output;readonly Camera camera;readonly Canvas renderCanvas;readonly RectTransform planes,focusParent;
+         readonly Dictionary<int,Material> materials=new Dictionary<int,Material>();readonly Shader layerShader;
+         RenderTexture current,previous,mixed,presented;readonly Material dissolve;readonly Dictionary<int,RawImage> views=new Dictionary<int,RawImage>();
+@@ -125,6 +126,11 @@
+                 if(resources.Has(layer.asset)){view.texture=resources.Image(layer.asset);view.color=new Color((float)layer.red,(float)layer.green,(float)layer.blue,(float)layer.alpha);}
+                 else if(layer.asset=="WHITE"||layer.asset=="BLACK"){view.texture=Texture2D.whiteTexture;var color=layer.asset=="WHITE"?Color.white:Color.black;color.a=(float)layer.alpha;view.color=color;}
+                 else {view.gameObject.SetActive(false);continue;}
++                // Enhance the color of magnified story art while preserving texture coverage and geometry.
++                bool plainArtwork = info?.kind == "image" && string.IsNullOrEmpty(info.variantBase) &&
++                    view.texture is Texture2D && layer.blend == 0 && layer.filter == 0 &&
++                    layer.nativeNoiseMode == 0 && layer.brightness == 1 && layer.contrast == 1;
++                materials[layer.slot].SetFloat(ArtworkMagnification, plainArtwork ? 1 : 0);
+                 NativeLayerMaterial.Apply(materials[layer.slot],layer,resources.Filter(layer.filter));
+                 // Current chapter has no STNS or property26 keys (original gate1a4).
+                 NativeStraRenderer.ApplyToLayer(materials[layer.slot],savedLayer.nativeStra,info?.width??1920,info?.height??1080,savedLayer.nativeNoiseMode!=0);
+--- a/Assets/Engine/Unity/NativeCompositionRtRenderer.cs
++++ b/Assets/Engine/Unity/NativeCompositionRtRenderer.cs
+@@ -227,6 +227,7 @@
+                 {Prepare(group);foreach(var job in group.plan.jobs)
+                 {
+                     if(job.target==NativeCompositionRtTarget.Canvas)continue;
++                    drawMaterial.SetFloat(StageRenderer.ArtworkMagnification, 0);
+                     if(job.source==NativeCompositionRtTarget.Border){Border(group,job);continue;}
+                     if(job.source==NativeCompositionRtTarget.Mask||job.source==NativeCompositionRtTarget.SolidCrop){Coverage(group,job);continue;}
+                     if(job.source==NativeCompositionRtTarget.Noise)
+@@ -245,10 +246,15 @@
+                         else Graphics.Blit(group.targets[job.secondary],group.snapshot);
+                     }
+                     var target=group.targets[job.target];Graphics.SetRenderTarget(target);GL.Viewport(new Rect(0,0,target.width,target.height));if(job.clear)GL.Clear(false,true,Color.clear);
+-                    bool image=job.source==NativeCompositionRtTarget.Image;Texture source=job.source==NativeCompositionRtTarget.Solid?Texture2D.whiteTexture:image?(NeedsPreparation(group.plan.members[job.member])?(Texture)group.prepared[job.member]:group.sources[job.member].texture):group.targets[job.source];
++                    var member=group.plan.members[job.member];var crop=group.plan.CropFor(job.member);
++                    bool image=job.source==NativeCompositionRtTarget.Image;
++                    bool preparedImage=image&&NeedsPreparation(member);
++                    Texture source=job.source==NativeCompositionRtTarget.Solid?Texture2D.whiteTexture:image?(preparedImage?(Texture)group.prepared[job.member]:group.sources[job.member].texture):group.targets[job.source];
++                    if(image&&!preparedImage&&job.shader<=0)
++                        drawMaterial.SetFloat(StageRenderer.ArtworkMagnification,
++                            group.sources[job.member].material.GetFloat(StageRenderer.ArtworkMagnification));
+                     drawMaterial.SetTexture("_MainTex",source);drawMaterial.SetTexture("_AuxTex",feedback?group.snapshot:job.secondary==NativeCompositionRtTarget.Image?Texture2D.whiteTexture:group.targets[job.secondary]);
+                     Configure(drawMaterial,job.fixedBlend,job.shader);drawMaterial.SetColor("_JobColor",new Color32((byte)(job.color>>16),(byte)(job.color>>8),(byte)job.color,(byte)(job.color>>24)));
+-                    var member=group.plan.members[job.member];var crop=group.plan.CropFor(job.member);
+                     var media=resources.Info(member.asset);NativeStraRenderer.ApplyToLayer(drawMaterial,image&&job.shader==15?member.nativeStra:null,media.width,media.height);
+                     if(job.shader==4)NativeStoryEffectMaterial.Apply(drawMaterial,member,resources,topMaskResource);
+                     // The initial rotated image pass retains the full viewport.

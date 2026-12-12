@@ -19,7 +19,7 @@ namespace Moonlit.Unity
         const string language="ja";List<string> history=new List<string>();
         readonly Dictionary<int,AudioSource> channels=new Dictionary<int,AudioSource>();readonly Dictionary<int,string> playing=new Dictionary<int,string>();
         VideoPlayer video;RawImage movieImage;RenderTexture movieTexture;
-        bool IsVerification=>Environment.GetCommandLineArgs().Any(a=>a=="--moonlit-mod-audit"||a=="--moonlit-package-audit"||a=="--moonlit-branding-audit"||a=="--moonlit-resolution-audit"||a=="--moonlit-startup-performance"||a=="--moonlit-story-effects-gpu-audit"||a=="--moonlit-full-story-audit"||a=="--moonlit-composition-mode2-audit"||a=="--moonlit-composition-representative-audit"||a=="--moonlit-train-regression-audit"||a=="--moonlit-startup-audit"||a=="--moonlit-actual-scene-audit"||a=="--moonlit-automatic-scan-audit"||a=="--ruby-metrics-probe"||a=="--body-layout-audit"||a=="--moonlit-media-audit"||a=="--moonlit-title-lifecycle-audit"||a=="--moonlit-flow-replay-audit"||a=="--moonlit-prologue-audit"||a=="--moonlit-settings-audit"||a=="--moonlit-smoke"||a=="--moonlit-audit"||a=="--moonlit-ui-audit"||a=="--moonlit-motion-audit"||a=="--moonlit-input-audit"||a=="--moonlit-crop-audit");
+        bool IsVerification=>Environment.GetCommandLineArgs().Any(a=>a=="--moonlit-bilingual-audit"||a=="--moonlit-mod-audit"||a=="--moonlit-package-audit"||a=="--moonlit-branding-audit"||a=="--moonlit-resolution-audit"||a=="--moonlit-startup-performance"||a=="--moonlit-story-effects-gpu-audit"||a=="--moonlit-full-story-audit"||a=="--moonlit-composition-mode2-audit"||a=="--moonlit-composition-representative-audit"||a=="--moonlit-train-regression-audit"||a=="--moonlit-startup-audit"||a=="--moonlit-actual-scene-audit"||a=="--moonlit-automatic-scan-audit"||a=="--ruby-metrics-probe"||a=="--body-layout-audit"||a=="--moonlit-media-audit"||a=="--moonlit-title-lifecycle-audit"||a=="--moonlit-flow-replay-audit"||a=="--moonlit-prologue-audit"||a=="--moonlit-settings-audit"||a=="--moonlit-smoke"||a=="--moonlit-audit"||a=="--moonlit-ui-audit"||a=="--moonlit-motion-audit"||a=="--moonlit-input-audit"||a=="--moonlit-crop-audit");
         string ContentRootOverride
         {
             get
@@ -40,7 +40,13 @@ namespace Moonlit.Unity
         string SaveRoot=>IsVerification?Path.Combine(SmokeRoot,"temporary-save-data"):IsFullStoryContent?LegacyFullStorySaveRoot:Application.persistentDataPath;
         string SavePath=>Path.Combine(SaveRoot,"chapter01-save.json");
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Bootstrap() {if(Environment.GetCommandLineArgs().Any(a=>a.StartsWith("--blur-audit="))){new GameObject("Runtime blur audit").AddComponent<RuntimeBlurAudit>();return;}if(FindFirstObjectByType<MoonlitPlayer>()==null)new GameObject("Moonlit Player").AddComponent<MoonlitPlayer>();}
+        static void Bootstrap()
+        {
+            var args=Environment.GetCommandLineArgs();
+            if(args.Any(a=>a.StartsWith("--blur-audit="))){new GameObject("Runtime blur audit").AddComponent<RuntimeBlurAudit>();return;}
+            if(args.Any(a=>a.StartsWith("--face-audit="))){new GameObject("Face composition audit").AddComponent<FaceCompositionAudit>();return;}
+            if(FindFirstObjectByType<MoonlitPlayer>()==null)new GameObject("Moonlit Player").AddComponent<MoonlitPlayer>();
+        }
         IEnumerator Start()
         {
             GameFiles.Initialize(Application.streamingAssetsPath);
@@ -48,13 +54,15 @@ namespace Moonlit.Unity
             ConfigureDisplayCadence();AudioListener.volume=IsVerification?1:PlayerPrefs.GetFloat("Volume",1);
             if(FindFirstObjectByType<AudioListener>()==null)new GameObject("Audio Listener").AddComponent<AudioListener>();
             originalUi=new OriginalUiAssets(Path.Combine(Application.streamingAssetsPath,"OriginalUI"));font=originalUi.Font("system");
-            Directory.CreateDirectory(SaveRoot);nativeUi=new NativeUiCatalog(Path.Combine(Application.streamingAssetsPath,"OriginalUI"));LoadNativeSettings();BuildUI();
-            try {var root=ContentRoot;chapter=JsonUtility.FromJson<Chapter>(GameFiles.ReadAllText(Path.Combine(root,"chapter.json")));resources=new ResourceStore(chapter,root);stage=new StageRenderer(stageRoot,resources);status.text="";Debug.Log("Content mode: "+(GameFiles.IsPacked?"indexed resource pack":"development files"));}
+            Directory.CreateDirectory(SaveRoot);nativeUi=new NativeUiCatalog(Path.Combine(Application.streamingAssetsPath,"OriginalUI"));LoadChinesePresentation();LoadNativeSettings();BuildUI();
+            try {var root=ContentRoot;chapter=JsonUtility.FromJson<Chapter>(GameFiles.ReadAllText(Path.Combine(root,"chapter.json")));resources=new ResourceStore(chapter,root);stage=new StageRenderer(stageRoot,resources);LoadParallelScript();status.text="";Debug.Log("Content mode: "+(GameFiles.IsPacked?"indexed resource pack":"development files"));}
             catch(Exception e) {ShowError(e);yield break;}
             // The opening performance fixture enters the fresh native script
             // itself. Do not prewarm the title decoder before its movie.
+            if(Environment.GetCommandLineArgs().Contains("--moonlit-bilingual-audit")){Application.runInBackground=true;yield return VerificationGuard(BilingualAudit());yield break;}
             if(Environment.GetCommandLineArgs().Contains("--moonlit-package-audit")){Application.runInBackground=true;yield return VerificationGuard(PackedReleaseAudit());yield break;}
             if(Environment.GetCommandLineArgs().Contains("--moonlit-branding-audit")){Application.runInBackground=true;yield return VerificationGuard(BrandingAudit());yield break;}
+            if(IsVerification&&Environment.GetCommandLineArgs().Contains("--moonlit-zh-presentation-probe")){Application.runInBackground=true;yield return VerificationGuard(ChinesePresentationAudit());yield break;}
             if(Environment.GetCommandLineArgs().Contains("--moonlit-mod-audit")){Application.runInBackground=true;yield return VerificationGuard(ChineseModAudit());yield break;}
             if(IsVerification&&Environment.GetCommandLineArgs().Contains("--moonlit-background-probe")){yield return VerificationGuard(BackgroundPlaybackAudit());yield break;}
             if(IsVerification){if(!Environment.GetCommandLineArgs().Contains("--moonlit-startup-performance"))ShowTitle();}else {yield return PlayPortStartupNotice();yield return PlayOriginalBoot();yield return PlayOriginalBootNotice();EnterNativeStartup();}
@@ -154,7 +162,7 @@ namespace Moonlit.Unity
                 else if(ev.kind==EventKind.End&&ev.nativeSceneExitCode!=0){yield return ReturnFromNativeScene(ev.nativeSceneExitCode);yield break;}
                 if(++count%256==0){nativeCgPersistence.Flush();yield return null;}
             }
-            sceneJumping=false;ruby.SetText(machine?.State.ending??"");status.text=IsFullStoryContent?"シナリオ終了 · Esc：メニュー":"第一日テスト終了 · Esc：メニュー";busy=false;
+            sceneJumping=false;HideParallelPage();ruby.SetText(machine?.State.ending??"");status.text=IsFullStoryContent?"シナリオ終了 · Esc：メニュー":"第一日テスト終了 · Esc：メニュー";busy=false;
             }
             finally{nativeCgPersistence.End();}
         }
@@ -165,7 +173,7 @@ namespace Moonlit.Unity
             text=NativeInlineText.Normalize(text,out _);
             return NativeBodyControls.Analyze(NormalizeGlyphs(text)).plain;
         }
-        void RenderText(bool continuation=false){if(machine==null)return;ApplyBodyWindow();int previousLength=body.text.Length;SetTextHidden(false);body.font=originalUi.Font("story");ruby.SetText(machine.PageText());BeginTextReveal(continuation,previousLength);status.text=auto?"AUTO":"";status.gameObject.SetActive(auto);}
+        void RenderText(bool continuation=false){if(machine==null)return;ApplyBodyWindow();int previousLength=body.text.Length;SetTextHidden(false);body.font=originalUi.Font("story");ruby.SetText(machine.PageText());BeginTextReveal(continuation,previousLength);BuildParallelPage(continuation);status.text=auto?"AUTO":"";status.gameObject.SetActive(auto);}
         void RenderChoices(){SetTextHidden(false);auto=nativeSkip=false;BuildOriginalChoices();}
         IEnumerator SyncAudio(RuntimeEvent ev)
         {yield return SyncNativeAudio(ev);}
@@ -180,7 +188,7 @@ namespace Moonlit.Unity
             CaptureAudioPositions();CaptureSceneCheckpoint();
             if(machine.State.awaitingLine)
             {
-                var text=Plain(machine.MessageAt(machine.State.pageLines.Count-1));
+                var text=TranscriptLine(machine.State.pageLines.Count-1);
                 if(!continuation)NativeHistoryTranscript.Append(history,nativeHistory,text,false);
                 else
                 {

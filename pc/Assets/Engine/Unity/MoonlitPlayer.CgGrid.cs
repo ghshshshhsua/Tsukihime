@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 namespace Moonlit.Unity
@@ -7,9 +8,30 @@ namespace Moonlit.Unity
  {
   int galleryCgGroup=-1,galleryCgSelection,galleryCgMainSelection;float galleryCgMainScroll=1;
   NativeCgEntry[] galleryCgGridEntries=Array.Empty<NativeCgEntry>();
+  // The original material catalogue also includes backgrounds, effects, props and stand-alone poses.
+  // Keep that catalogue and its unlock data intact. These groups have no finished scene illustration.
+  static readonly HashSet<int> NonStoryCgGroups=new HashSet<int>
+  {
+   13,15,21,31,33,35,39,40,42,47,52,57,60,61,62,63,65,66,67,72,73,93,97,98,101,102,103,106,107,109,
+   113,119,120,121,123,124,125,127,130,136,137,139,140,141,142,143,144,148,149,150,153,154,
+   161,162,163,164,165,172,175,176,177,178,179,182,185,187,191,192,197,198,199
+  };
+  static bool IsStoryCg(NativeCgEntry entry)
+  {
+   int group=entry.group;
+   if(group<=8||group>=205&&group<=214||group>=231&&group<=456||NonStoryCgGroups.Contains(group))return false;
+   if(group==34)return entry.member==1;
+   if(group==77)return entry.member!=3;
+   if(group==88)return entry.member!=11;
+   if(group==166)return entry.member<=1;
+   if(group==180)return entry.member!=4;
+   return true;
+  }
+  IEnumerable<NativeCgEntry> GalleryCgCatalogue()=>nativeUi.Data.cgEntries.Where(IsStoryCg);
+  IEnumerable<NativeCgEntry> UnlockedGalleryCgs()=>GalleryCgCatalogue().Where(e=>NativeCgIsUnlocked(e)&&resources.Has(CgAsset(e.file)));
   static NativeCgEntry[] CgMainEntries(System.Collections.Generic.IEnumerable<NativeCgEntry> eligible)=>eligible.GroupBy(e=>e.group).Select(g=>g.First()).ToArray();
   static NativeCgEntry[] CgGroupEntries(System.Collections.Generic.IEnumerable<NativeCgEntry> eligible,int group)=>eligible.Where(e=>e.group==group).ToArray();
-  NativeCgEntry[] NativeCgGroupEntries(int group)=>CgGroupEntries(nativeUi.Data.cgEntries.Where(NativeCgIsUnlocked),group);
+  NativeCgEntry[] NativeCgGroupEntries(int group)=>CgGroupEntries(UnlockedGalleryCgs(),group);
   void SelectNativeCgGridEntry(int index)
   {
    if(index<0||index>=galleryCgGridEntries.Length)return;galleryCgSelection=index;

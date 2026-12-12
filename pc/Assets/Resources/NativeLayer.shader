@@ -1,6 +1,12 @@
 Shader "Moonlit/NativeLayer"
 {
- Properties { [PerRendererData] _MainTex ("Native image",2D)="white" {} }
+ Properties
+ {
+  [PerRendererData] _MainTex ("Native image",2D)="white" {}
+  [HideInInspector] _ArtworkMagnification ("Artwork magnification",Float)=0
+  [HideInInspector] _ArtworkUseCoverage ("Use original artwork coverage",Float)=0
+  [HideInInspector] _ArtworkSource ("Original artwork",2D)="white"{}
+ }
  SubShader
  {
   Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
@@ -17,6 +23,7 @@ Shader "Moonlit/NativeLayer"
    #include "UnityCG.cginc"
    #include "NativeStraUv.cginc"
    #include "NativeStoryEffects.cginc"
+   #include "NativeArtworkSampling.cginc"
    sampler2D _MainTex,_GrabTexture,_CropMask,_CropSolidMask,_CropBorderMask,_CropBorderInverse;
    float4 _CropBorderRects[16],_CropBorderSources[16],_CropBorderColor;
    float _CropBorderKinds[16],_CropBorderCount,_CropBorderExtent;
@@ -107,6 +114,7 @@ Shader "Moonlit/NativeLayer"
    }
    float4 frag(Varying i):SV_Target
    {
+    float4 artwork=SampleNativeArtwork(_MainTex,NativeStraSampleUv(i.uv));
     float3 backdrop=tex2Dproj(_GrabTexture,UNITY_PROJ_COORD(i.grab)).rgb;
     float mask=1;
     if(_CropEnabled!=0)
@@ -131,7 +139,7 @@ Shader "Moonlit/NativeLayer"
     // Expanded ordinary crop coverage must sample the cleared RT outside
     // the original image quad, rather than repeating texture Clamp edge texels.
     bool outsideSource=_NativeCropAlphaEnabled!=0&&(any(i.uv<0)||any(i.uv>=1));
-    float4 source=outsideSource?float4(0,0,0,0):tex2D(_MainTex,NativeStraSampleUv(i.uv));float preparedAlpha=source.a;
+    float4 source=outsideSource?float4(0,0,0,0):artwork;float preparedAlpha=source.a;
     float3 s=_NativeStraEnabled!=0?source.rgb:FilterNative(source.rgb);if(_NativeParameters.z!=1)s*=i.color.rgb;
     if(_CropEnabled!=0&&_CropBorderCount>0)
     {

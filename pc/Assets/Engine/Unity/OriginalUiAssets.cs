@@ -14,7 +14,7 @@ namespace Moonlit.Unity
     // Owns the original pixel atlases and font assets. All region coordinates use the source's top-left convention.
     public sealed class OriginalUiAssets : IDisposable
     {
-        readonly string root;readonly OriginalUiManifest manifest;
+        readonly string root,translatedAtlasRoot;readonly bool embeddedChineseAtlases;readonly OriginalUiManifest manifest;
         readonly Dictionary<string,OriginalUiTexture> entries=new Dictionary<string,OriginalUiTexture>();
         readonly Dictionary<string,Texture2D> textures=new Dictionary<string,Texture2D>();
         readonly Dictionary<string,Sprite> sprites=new Dictionary<string,Sprite>();
@@ -30,6 +30,9 @@ namespace Moonlit.Unity
         {
             this.root=Path.GetFullPath(root);manifest=JsonUtility.FromJson<OriginalUiManifest>(GameFiles.ReadAllText(Path.Combine(root,"manifest.json")));
             if(manifest.format!=1)throw new InvalidDataException("Unsupported original UI manifest");
+            if(Application.platform==RuntimePlatform.WindowsPlayer&&GameFiles.ActiveModLanguage=="zh-Hans")
+                translatedAtlasRoot=Path.Combine(Path.GetDirectoryName(Application.dataPath),"ChineseMedia","TranslatedUI");
+            embeddedChineseAtlases=Application.platform==RuntimePlatform.Android&&GameFiles.ActiveModLanguage=="zh-Hans";
             foreach(var item in manifest.textures)entries.Add(item.key,item);
             var coveragePath=Path.Combine(this.root,"font-coverage.json");
             if(!GameFiles.Exists(coveragePath))throw new FileNotFoundException("Original source-font cmap coverage is required",coveragePath);
@@ -47,13 +50,43 @@ namespace Moonlit.Unity
             }
         }
         string Key(string key)=>key.StartsWith("ja/")?key:Language+"/"+key;
+        bool ReadTranslatedAtlas(OriginalUiTexture info,Texture2D texture)
+        {
+            if(translatedAtlasRoot==null&&!embeddedChineseAtlases)return false;
+            try
+            {
+                byte[] bytes;
+                if(embeddedChineseAtlases)
+                {
+                    var asset=Resources.Load<TextAsset>("ChinesePresentation/Atlases/"+info.key);
+                    if(asset==null)return false;
+                    bytes=asset.bytes;
+                    Resources.UnloadAsset(asset);
+                }
+                else
+                {
+                    string path=Path.Combine(translatedAtlasRoot,info.key+".png");
+                    if(!File.Exists(path))return false;
+                    bytes=File.ReadAllBytes(path);
+                }
+                if(texture.LoadImage(bytes,false)&&texture.width==info.width&&texture.height==info.height)
+                    return true;
+                Debug.LogWarning("Translated UI atlas has incompatible dimensions: "+info.key);
+            }
+            catch(Exception error) when(error is IOException||error is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("Translated UI atlas could not be read: "+info.key+" ("+error.Message+")");
+            }
+            return false;
+        }
         public Texture2D Texture(string key)
         {
             key=Key(key);if(textures.TryGetValue(key,out var result))return result;
             if(!entries.TryGetValue(key,out var info))throw new FileNotFoundException("Original UI texture missing: "+key);
             var path=Path.GetFullPath(Path.Combine(root,info.path));if(!path.StartsWith(root+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("UI resource outside root");
             result=new Texture2D(2,2,TextureFormat.RGBA32,false);result.name=key+" / "+info.name;result.wrapMode=TextureWrapMode.Clamp;result.filterMode=FilterMode.Bilinear;
-            if(!result.LoadImage(GameFiles.ReadAllBytes(path),false))throw new InvalidDataException("Cannot decode original UI: "+key);
+            if(ReadTranslatedAtlas(info,result))result.name="Translated "+result.name;
+            else if(!result.LoadImage(GameFiles.ReadAllBytes(path),false))throw new InvalidDataException("Cannot decode original UI: "+key);
             if(result.width!=info.width||result.height!=info.height)throw new InvalidDataException("Wrong original UI dimensions: "+key);
             textures.Add(key,result);return result;
         }

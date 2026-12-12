@@ -52,6 +52,15 @@ namespace Moonlit.Unity
                 if(glyph.index>=chars.Count)continue;
                 var rect=new GameObject("Original fallback U+"+((int)glyph.character).ToString("X4"),typeof(RectTransform)).GetComponent<RectTransform>();rect.SetParent(body.transform,false);rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(0,1);rect.sizeDelta=new Vector2(body.fontSize*3,body.fontSize*2);
                 var view=rect.gameObject.AddComponent<Text>();view.font=glyph.font;view.fontSize=Mathf.CeilToInt(NativeBodyText.Size(body));rect.localScale=Vector3.one*(NativeBodyText.Size(body)/view.fontSize);view.fontStyle=body.fontStyle;view.color=body.color;if(reveal!=null){var color=view.color;color.a=reveal.CharacterAlpha(glyph.index);view.color=color;}view.text=glyph.character.ToString();view.raycastTarget=false;view.supportRichText=false;view.horizontalOverflow=HorizontalWrapMode.Overflow;view.verticalOverflow=VerticalWrapMode.Overflow;view.alignment=TextAnchor.UpperLeft;glyph.view=view;
+                // A fallback character is a separate Text, so it does not inherit
+                // the inline size and tint of the Japanese history run.
+                if(body.supportRichText&&original.LastIndexOf("<size=27>",glyph.index,System.StringComparison.Ordinal)>
+                    original.LastIndexOf("</size>",glyph.index,System.StringComparison.Ordinal))
+                {
+                    var japanese=Resources.Load<Font>("Fonts/ja-story");
+                    if(japanese!=null&&japanese.HasCharacter(glyph.character))view.font=japanese;
+                    view.fontSize=27;view.color=new Color32(210,234,255,255);
+                }
                 if(body is NativeBodyText styled){view.color*=styled.SourceTint(glyph.index);if(styled.SourceEdge(glyph.index)!=0)NativeBodyOutline.AddFallbackOutline(view,styled.SourceEdge(glyph.index));}
                 
             }

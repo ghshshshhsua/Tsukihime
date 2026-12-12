@@ -10,13 +10,13 @@ namespace Moonlit.Unity
         string[] nativeCgVariants;NativeCgEntry[] nativeCgEntries;int nativeCgVariant;float nativeCgZoom=1;
         NativeCgGeometry nativeCgGeometry;int nativeCgOpenedGroup;
         bool CgViewerOpen=>nativeCgOverlay!=null&&nativeCgOverlay.gameObject.activeSelf;
-        void OpenGroupedCg(string key)=>OpenNativeCgEntry(nativeUi.Data.cgEntries.FirstOrDefault(e=>CgAsset(e.file)==key));
+        void OpenGroupedCg(string key)=>OpenNativeCgEntry(UnlockedGalleryCgs().FirstOrDefault(e=>CgAsset(e.file)==key));
         void OpenNativeCgEntry(NativeCgEntry entry)
         {
             CloseNativeCg();if(entry==null)return;
             // Original 5108/51b4 traverses the global unlocked member sequence.
             // Equal filenames can carry different source crop rectangles.
-            nativeCgEntries=nativeUi.Data.cgEntries.Where(e=>NativeCgIsUnlocked(e)&&resources.Has(CgAsset(e.file))).ToArray();
+            nativeCgEntries=UnlockedGalleryCgs().ToArray();
             nativeCgVariant=System.Array.IndexOf(nativeCgEntries,entry);if(nativeCgVariant<0)return;
             nativeCgOpenedGroup=entry.group;
             nativeCgVariants=nativeCgEntries.Select(e=>CgAsset(e.file)).ToArray();nativeCgGeometry=new NativeCgGeometry();

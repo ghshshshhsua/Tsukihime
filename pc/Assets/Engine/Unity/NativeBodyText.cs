@@ -98,6 +98,7 @@ namespace Moonlit.Unity
         float requested=45.6f;int outputWidth,layoutHash=int.MinValue,mode,xadjust,yadjust;
         public int WindowMode=>mode;
         public float RequestedSize=>requested;
+        internal float ParallelWidth;
         public float GlyphSpacing=>4;
         public float ExtraLineSpacing=>24;
         // Ordinary Japanese cache: base40, Height50 and LineFeed50. Native
@@ -148,7 +149,7 @@ namespace Moonlit.Unity
             }
             float physicalWidth=(int)(Mathf.Max(1,Screen.width)*window.z/640);
             rectTransform.anchoredPosition=new Vector2(x*3,-y*1080/448)+messageShake;
-            rectTransform.sizeDelta=new Vector2(physicalWidth*1920/Mathf.Max(1,Screen.width),Mathf.Max(requested,1080-y*1080/448));
+            rectTransform.sizeDelta=new Vector2(ParallelWidth>0?ParallelWidth:physicalWidth*1920/Mathf.Max(1,Screen.width),Mathf.Max(requested,1080-y*1080/448));
         }
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
@@ -208,7 +209,7 @@ namespace Moonlit.Unity
             string unsupported=text==flowSource?flowSyntax:"";
             // Prepared ordinary-window line breaks do not apply to narrower speech windows.
             flow=null;FlowUnsupportedReason=unsupported;string reason="";
-            if(unsupported.Length==0&&NativeBodyFlow.TryCreate(text,text==flowSource?flowReadings:System.Array.Empty<NativeBodyFlow.Reading>(),requested,rectTransform.rect.width,GlyphSpacing,LineAdvance,out flow,out reason,Mathf.Max(1,Screen.width),mode>=0&&mode<=2))
+            if(unsupported.Length==0&&NativeBodyFlow.TryCreate(text,text==flowSource?flowReadings:System.Array.Empty<NativeBodyFlow.Reading>(),requested,rectTransform.rect.width,GlyphSpacing,LineAdvance,out flow,out reason,Mathf.Max(1,Screen.width),ParallelWidth==0&&mode>=0&&mode<=2))
             {
                 foreach(var cell in flow.cells){pens.Add(new Vector2(cell.x,initialY+cell.y));advances.Add(cell.width);}
                 UsedHeight=flow.rows==0?0:SourceFontHeight+(flow.rows-1)*LineAdvance;ApplySourceEffects();UpdateRevision();return;

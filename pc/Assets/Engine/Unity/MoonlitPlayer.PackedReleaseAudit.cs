@@ -20,7 +20,10 @@ namespace Moonlit.Unity
    Check("Original NACP product title",Application.productName=="月姫 -A piece of blue glass moon-");
    Check("Real resource pack mounted",GameFiles.IsPacked&&GameFiles.EntryCount>0);
    using(var header=new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"game.pak"))))
-    Check("Encrypted authenticated resource container",System.Text.Encoding.ASCII.GetString(header.ReadBytes(8))=="TSUKIPK2");
+   {
+    string signature=System.Text.Encoding.ASCII.GetString(header.ReadBytes(8));
+    Check("Encrypted authenticated resource container",signature=="TSUKIPK2"||signature=="TSUKIPD2");
+   }
    Check("No loose chapter JSON fallback",!File.Exists(Path.Combine(ContentRoot,"chapter.json"))&&GameFiles.Exists(Path.Combine(ContentRoot,"chapter.json")));
    Check("Every original media entry is packed or has a qualified generated image",chapter.media.All(m=>!File.Exists(Path.Combine(ContentRoot,m.path))&&(m.kind=="image"?resources.CanLoadImage(m.key):GameFiles.Exists(Path.Combine(ContentRoot,m.path)))));
    Check("StreamingAssets contains only encrypted resource packs",Directory.GetFiles(Application.streamingAssetsPath,"*",SearchOption.AllDirectories).All(p=>new[]{"game.pak","update.pak"}.Any(name=>string.Equals(p,Path.Combine(Application.streamingAssetsPath,name),StringComparison.OrdinalIgnoreCase))));

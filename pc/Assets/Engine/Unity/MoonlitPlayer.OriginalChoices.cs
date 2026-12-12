@@ -11,6 +11,7 @@ namespace Moonlit.Unity
         StoryMachine nativeChoiceOwner;
         CanvasGroup choiceOpacity;
         RawImage choiceVignette,choiceRing,choiceFlash,choiceBeam;
+        readonly List<ParallelLine> choiceJapanese=new List<ParallelLine>();
         readonly List<NativeBodyText> choiceLabels=new List<NativeBodyText>();
         readonly List<RubyText> choiceRubies=new List<RubyText>();
         readonly List<RawImage> choiceUnderlines=new List<RawImage>(),choiceLights=new List<RawImage>();
@@ -39,6 +40,18 @@ namespace Moonlit.Unity
             bodyNative.MeasureSourceLayout();
             if(body.text.Length>0)choiceTop+=(bodyNative.UsedHeight+bodyNative.ExtraLineSpacing)/ChoiceY;
             choiceLine=bodyNative.LineAdvance/ChoiceY;if(machine.Get("F823")>0)choiceTop+=choiceLine;
+            choiceJapanese.Clear();
+            var choices=machine.State.choices;
+            bool paired=parallelEnabled&&choices.Count<=5&&choices.TrueForAll(c=>originalLines.ContainsKey(c.lineId));
+            if(paired)choiceLine=118/ChoiceY;
+            float reserve=paired?54:0;
+            if(parallelEnabled)
+            {
+                float limit=978-(choices.Count-1)*choiceLine*ChoiceY;
+                LayoutParallelPage(limit-reserve-16);
+                float contentBottom=ParallelVisible?parallelBottom:100;
+                choiceTop=Mathf.Min(limit,Mathf.Max(contentBottom+reserve+12,choiceTop*ChoiceY+reserve))/ChoiceY;
+            }
             choiceVignette=ChoiceArt("Original choice vignette","select/05",0,0,false);
             for(int i=0;i<machine.State.choices.Count;i++)
             {
@@ -53,7 +66,15 @@ namespace Moonlit.Unity
                 choiceLights.Add(ChoiceArt("Original choice light "+i,"select/04",-65.333336f,y-30.696297f,true));
                 // Hit geometry follows actual text width and the native font's line height.
                 text.MeasureSourceLayout();float width=0;for(int c=0;c<text.Pens.Count;c++)width=Mathf.Max(width,text.Pens[c].x+text.Advances[c]);
-                var hit=Rect("Choice hit "+i,choiceRoot,new Vector2(0,1),new Vector2(264,-y*ChoiceY),new Vector2(Mathf.Max(text.RequestedSize,width),bodyNative.SourceFontHeight));
+                if(paired)
+                {
+                    var jp=NewParallelLine("Japanese choice "+i,choiceRoot,true);
+                    SetParallelLine(jp,originalLines[choices[i].lineId],JapaneseScale,false);
+                    jp.Place(264,y*ChoiceY-reserve,1);
+                    for(int n=0;n<jp.label.Pens.Count;n++)width=Mathf.Max(width,(jp.label.Pens[n].x+jp.label.Advances[n])*jp.scale);
+                    choiceJapanese.Add(jp);
+                }
+                var hit=Rect("Choice hit "+i,choiceRoot,new Vector2(0,1),new Vector2(264,-y*ChoiceY+reserve),new Vector2(Mathf.Max(text.RequestedSize,width),bodyNative.SourceFontHeight+reserve));
                 var transparent=hit.gameObject.AddComponent<Image>();transparent.color=Color.clear;transparent.canvasRenderer.cullTransparentMesh=false;
                 var pointer=hit.gameObject.AddComponent<NativeChoicePointer>();pointer.Hover=()=>SelectNativeChoice(row);pointer.Confirm=()=>{if(nativeChoice.Ready){SelectNativeChoice(row);ConfirmNativeChoice();}else CompleteNativeChoiceReveal();};choicePointers.Add(pointer);
             }
@@ -111,6 +132,13 @@ namespace Moonlit.Unity
             for(int i=0;i<choiceLabels.Count;i++)
             {
                 choiceLabels[i].gameObject.SetActive(!exiting||p.selection==i);choiceLabels[i].color=new Color(1,1,1,p.alpha);choiceRubies[i].Reveal(p.visible,1);
+                if(i<choiceJapanese.Count)
+                {
+                    var ja=choiceJapanese[i];
+                    ja.host.gameObject.SetActive(!exiting||p.selection==i);
+                    ja.opacity.alpha=p.alpha;
+                    ja.ruby.Reveal(p.visible*ja.length/Mathf.Max(1,NativePackedText.RevealLength(choiceLabels[i].text)),1);
+                }
                 float a=p.HighlightAlpha(i);choiceUnderlines[i].color=new Color(1,1,1,i==p.selection?a:0);
                 choiceGlows[i].color=new Color(exiting?192/255f:112/255f,1,1,a);
                 choiceUnderlines[i].rectTransform.localScale=new Vector3(p.highlight*.9f+.1f,1,1);

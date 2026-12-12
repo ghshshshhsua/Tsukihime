@@ -227,6 +227,8 @@ namespace Moonlit.Unity
                 {Prepare(group);foreach(var job in group.plan.jobs)
                 {
                     if(job.target==NativeCompositionRtTarget.Canvas)continue;
+                    drawMaterial.SetFloat(StageRenderer.ArtworkMagnification,0);
+                    drawMaterial.SetFloat(StageRenderer.ArtworkUseCoverage,0);
                     if(job.source==NativeCompositionRtTarget.Border){Border(group,job);continue;}
                     if(job.source==NativeCompositionRtTarget.Mask||job.source==NativeCompositionRtTarget.SolidCrop){Coverage(group,job);continue;}
                     if(job.source==NativeCompositionRtTarget.Noise)
@@ -245,10 +247,23 @@ namespace Moonlit.Unity
                         else Graphics.Blit(group.targets[job.secondary],group.snapshot);
                     }
                     var target=group.targets[job.target];Graphics.SetRenderTarget(target);GL.Viewport(new Rect(0,0,target.width,target.height));if(job.clear)GL.Clear(false,true,Color.clear);
-                    bool image=job.source==NativeCompositionRtTarget.Image;Texture source=job.source==NativeCompositionRtTarget.Solid?Texture2D.whiteTexture:image?(NeedsPreparation(group.plan.members[job.member])?(Texture)group.prepared[job.member]:group.sources[job.member].texture):group.targets[job.source];
+                    var member=group.plan.members[job.member];
+                    bool image=job.source==NativeCompositionRtTarget.Image;
+                    bool preparedImage=image&&NeedsPreparation(member);
+                    Texture source=job.source==NativeCompositionRtTarget.Solid?Texture2D.whiteTexture:image?(preparedImage?(Texture)group.prepared[job.member]:group.sources[job.member].texture):group.targets[job.source];
                     drawMaterial.SetTexture("_MainTex",source);drawMaterial.SetTexture("_AuxTex",feedback?group.snapshot:job.secondary==NativeCompositionRtTarget.Image?Texture2D.whiteTexture:group.targets[job.secondary]);
                     Configure(drawMaterial,job.fixedBlend,job.shader);drawMaterial.SetColor("_JobColor",new Color32((byte)(job.color>>16),(byte)(job.color>>8),(byte)job.color,(byte)(job.color>>24)));
-                    var member=group.plan.members[job.member];var crop=group.plan.CropFor(job.member);
+                    var crop=group.plan.CropFor(job.member);
+                    if(image&&!preparedImage)
+                    {
+                        var sourceMaterial = group.sources[job.member].material;
+                        if(job.shader<=0)
+                            drawMaterial.SetFloat(StageRenderer.ArtworkMagnification,sourceMaterial.GetFloat(StageRenderer.ArtworkMagnification));
+                        float useCoverage = sourceMaterial.GetFloat(StageRenderer.ArtworkUseCoverage);
+                        drawMaterial.SetFloat(StageRenderer.ArtworkUseCoverage,useCoverage);
+                        if(useCoverage!=0)
+                            drawMaterial.SetTexture(StageRenderer.ArtworkSource,sourceMaterial.GetTexture(StageRenderer.ArtworkSource));
+                    }
                     var media=resources.Info(member.asset);NativeStraRenderer.ApplyToLayer(drawMaterial,image&&job.shader==15?member.nativeStra:null,media.width,media.height);
                     if(job.shader==4)NativeStoryEffectMaterial.Apply(drawMaterial,member,resources,topMaskResource);
                     // The initial rotated image pass retains the full viewport.

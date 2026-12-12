@@ -91,7 +91,7 @@ namespace Moonlit.Unity
             }
             if(entries.Length>0){galleryCgCursor=GallerySprite(0x44eb88,content).rectTransform;SelectNativeCgGridEntry(Mathf.Clamp(galleryCgSelection,0,entries.Length-1));}else galleryCgCursor=null;
         }
-        NativeCgEntry[] NativeCgPageEntries()=>CgMainEntries(nativeUi.Data.cgEntries.Where(NativeCgIsUnlocked));
+        NativeCgEntry[] NativeCgPageEntries()=>CgMainEntries(UnlockedGalleryCgs());
         void OpenNativeCgImage(string key)=>OpenGroupedCg(key);
         void BuildNativeMusicPage()
         {
