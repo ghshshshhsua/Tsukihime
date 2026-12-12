@@ -28,3 +28,7 @@
 /pc/Assets/ModBuild/
 /pc/Assets/Resources/Fonts/
 **/ChineseMedia/
+!/mod/Runtime/ChineseMedia/
+/mod/Runtime/ChineseMedia/*
+!/mod/Runtime/ChineseMedia/presentation.json
+!/mod/Runtime/ChineseMedia/TranslatedUI/

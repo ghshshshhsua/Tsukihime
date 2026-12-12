@@ -8,7 +8,15 @@ Tsukihime 是使用 Unity 6.3 LTS（6000.3.10f1）制作的 Windows x64 移植�
 
 累计修复包括自动播放等待语音、菜单渐变、Windows 后台推进、序章影片字幕和 CG 鉴赏筛选。新版默认对高倍率放大的剧情画面启用 ArtCNN R8F64，用原图的透明度绘制立绘轮廓。表情使用底图和脸部差分，还原后的立绘沿用原始大小、位置和旋转。两份资源包合计约 18.94 GiB。
 
-已有 2026-11-29 Windows 基线可继续使用 [Windows 2.0 预发布页](https://github.com/ghshshshhsua/Tsukihime/releases/tag/pc-bundle-v2.0.0) 的独立修复包和简中 Mod。先运行「安装累计修复.cmd」，再将简中 Mod 的 `Mods` 和 `Runtime` 合并到游戏目录。
+已有 2026-11-29 Windows 基线可从 [Windows 2.0 预发布页](https://github.com/ghshshshhsua/Tsukihime/releases/tag/pc-bundle-v2.0.0) 下载独立修复包，并运行其中的「安装累计修复.cmd」。
+
+## 完整简体中文 Mod
+
+[下载 Windows 简中 Mod 2.0（ZIP）](https://github.com/ghshshshhsua/Tsukihime/releases/download/pc-bundle-v2.0.0/Tsukihime-PC-ZH-Hans-Mod-2.0.zip)。压缩包包含官中剧情、游戏界面汉化和序章影片字幕。
+
+退出游戏，将压缩包的 `Mods` 和 `Runtime` 合并到 `月姫.exe` 所在目录，再使用 `ゲーム設定.exe` 选择简体中文。
+
+本仓库的 [简中界面及字幕资源](mod/Runtime/ChineseMedia/) 包含 32 张界面贴图和相应文案、时间轴。完整剧情资源 `Mods/OfficialChinese/mod.pak` 随 Release 的 ZIP 提供。
 
 简中模式从 `Runtime/ChineseMedia/TranslatedUI` 读取界面贴图，从 `Runtime/ChineseMedia/presentation.json` 读取官中文案和序章字幕。文案记录由 `index` 和 `text` 组成，字幕记录由 `start`、`end` 和 `text` 组成，时间单位为秒。
 
