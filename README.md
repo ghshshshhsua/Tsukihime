@@ -2,9 +2,27 @@
 
 Tsukihime 是使用 Unity 6.3 LTS（6000.3.10f1）制作的 Windows x64 移植项目。源码包含剧情运行时、菜单、存读档、媒体播放和资源包加载，以及 Windows 的菜单渐变与后台自动播放。
 
-## Windows 安装包
+## 中日双语对照
 
-2026-12-05 Windows 完整版将累计修复和简中 Mod 装在同一目录。把四个 RAR 分卷放在同一文件夹，从 `part1.rar` 解压，运行 `月姫.exe`。可用 `ゲーム設定.exe` 选择语言。
+PC 双语整合版和 Android 双语版启动后，正文、选项和历史记录都按上方小号日文、下方简中逐句显示。没有游戏内切换键。日文和中文按照原剧本行 ID 配对，加载时会核对行数和 ID。日文数据缺失或对不上时保留简中显示。
+
+| 版本 | 使用方式 |
+| --- | --- |
+| Windows 双语整合版（2026-12-12） | 已装好简中和双语 Mod。四卷放在同一目录，从 `Tsukihime-PC-Bilingual-20261212.part1.rar` 解压后运行 `月姫.exe`。 |
+| Windows 双语 Mod 1.0 | 已装 2026-12-05 PC 完整版且启用 OfficialChinese 时，退出游戏，合并双语包中的 `Mods` 和 `Runtime`。移出 `Mods/Bilingual` 即可恢复简中。 |
+| Android 简中 0.2.14 和双语 0.2.15 | 两个独立的应用，可在同一设备上安装。详见 [Android 构建说明](android/README.md)。 |
+
+上述整合包与 APK 是本地构建产物。仓库提供 [双语 Mod 清单、说明和打包工具](bilingual/)，剧情和语音由现有游戏及简中 Mod 提供。旧版需要配套运行库，单独复制 `mod.json` 无法增加双语功能。
+
+用下方的 Unity 工程生成 Windows x64 Mono 运行程序后，可以这样制作独立补丁。请使用与目标版本匹配的运行库。公开源码构建的运行库仍需配置下方列出的资源包环境变量。
+
+```powershell
+python bilingual/package_pc.py "Runtime/Tsukihime_Data/Managed/Assembly-CSharp.dll" Tsukihime-PC-Bilingual-Mod-1.0.zip
+```
+
+在测试副本中给运行程序 `Runtime/Tsukihime.exe` 传入 `--moonlit-bilingual-audit --moonlit-report=报告目录 --moonlit-offscreen-capture` 可检查序章、长页、历史、隐藏文字和选项。实际场景回放检查读取绘制用的 `StageImage`。本地双语版通过 41 项检查，移出双语 Mod 后简中版通过 44 项检查。四个 RAR 分卷通过整组校验。
+
+## Windows 累计修复
 
 累计修复包括自动播放等待语音、菜单渐变、Windows 后台推进、序章影片字幕和 CG 鉴赏筛选。新版默认对高倍率放大的剧情画面启用 ArtCNN R8F64，用原图的透明度绘制立绘轮廓。表情使用底图和脸部差分，还原后的立绘沿用原始大小、位置和旋转。两份资源包合计约 18.94 GiB。
 
@@ -34,7 +52,7 @@ Tsukihime 是使用 Unity 6.3 LTS（6000.3.10f1）制作的 Windows x64 移植�
 - [`pc/`](pc/) 是 Unity 工程。使用 Unity Hub 打开该目录，安装 Windows Build Support（Mono）模块。
 - [`pc/Tools/`](pc/Tools/) 包含资源封包器、Windows 启动器及原生退出保护工具。
 - [`pc/Tools/ArtCNN/`](pc/Tools/ArtCNN/) 是 Windows 画质增强进程，使用 .NET 8 和 DirectML。
-- [`android/`](android/) 包含现有 Android 工程的绘制更新及应用方法。
+- [`android/`](android/) 包含现有 Android 工程的绘制补丁、双语适配和 APK 封装工具。
 - [`mod-tools/`](mod-tools/) 包含独立 Mod 安装和转换工具，以及合成测试。Release 中的官方简中 Mod 可按上面的目录方式安装。
 
 工程以源码形式发布。完整构建和运行要准备本地的 `Chapter01`、`OriginalUI` 等游戏资源或匹配的运行包。构建入口为 Unity Editor 的 `Moonlit.Editor.BuildBlurCandidate.Build`，可用 `--moonlit-build-output=` 指定 Windows 可执行文件的输出路径。运行自建程序读取本地加密资源包时，在该程序的环境里设置 `MOONLIT_PACK_ENCRYPTION_KEY` 和 `MOONLIT_PACK_AUTHENTICATION_KEY`，值为与所用资源包匹配的 Base64 格式 32 字节密钥。维持公开项目与本地游戏资源的独立存储。

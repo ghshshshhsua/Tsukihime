@@ -38,7 +38,7 @@ namespace Moonlit.Unity
     {
      yield return new WaitForEndOfFrame();
      var s=machine.State;
-     int wrong=0;foreach(var l in s.visibleLayers.Where(l=>!string.IsNullOrEmpty(l.asset)&&resources.Has(l.asset))){var v=stage.View(l.slot);if(v==null||v.texture!=resources.Image(l.asset))wrong++;}
+     int wrong=0;foreach(var l in s.visibleLayers.Where(l=>!string.IsNullOrEmpty(l.asset)&&resources.Has(l.asset))){var v=stage.View(l.slot);if(v==null||v.texture!=resources.StageImage(l.asset))wrong++;}
      textureErrors+=wrong;
      frames.WriteLine(JsonUtility.ToJson(new ActualReplayFrame{frame=Time.frameCount,scene=s.scene,pc=s.pc,line=s.lineId,busy=busy,waiting=s.awaitingLine,transition=stage.IsTransitioning,queued=pendingNativeStageOwner!=null,progress=stage.TransitionProgress,pixels=MotionPixels(),wrongTextures=wrong}));report.frames++;
      if(s.pc!=priorPc||s.scene!=priorScene)

@@ -26,6 +26,7 @@ namespace Moonlit.Unity
             bool draw=waiting&&nativePageMarkerFrame.drawn;
             pageIndicator.gameObject.SetActive(draw);
             if(draw)NativePageMarkerPresentation.Apply(pageIndicator,body,originalUi,machine.State.pageEnds,(short)(int)machine.Get("F822"),nativePageMarkerFrame.frame,nativePageMarkerFrame.opacity);
+            if(draw&&ParallelVisible)pageIndicator.rectTransform.anchoredPosition=parallelMarker+parallelRoot.anchoredPosition;
         }
     }
 }

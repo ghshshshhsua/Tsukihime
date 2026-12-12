@@ -57,7 +57,9 @@ namespace Moonlit.Unity
             screen=Rect("Screen",canvas.transform,new Vector2(.5f,.5f),Vector2.zero,new Vector2(1920,1080));var black=screen.gameObject.AddComponent<Image>();black.color=Color.black;black.raycastTarget=false;
             stageRoot=Rect("Stage",screen,new Vector2(.5f,.5f),Vector2.zero,new Vector2(1920,1080));
             pageShade=Art("Original NVL window",screen,"display/08",Vector2.zero,new Vector2(1920,1080));
-            var bodyRect=Rect("NVL",screen,new Vector2(0,1),NativeBodyText.OrdinaryOrigin,NativeBodyText.OrdinarySize);body=bodyRect.gameObject.AddComponent<NativeBodyText>();body.font=originalUi.Font("story");body.color=Color.white;body.raycastTarget=false;body.supportRichText=false;body.alignment=TextAnchor.UpperLeft;((NativeBodyText)body).ApplySourceMetrics();body.gameObject.AddComponent<OriginalFontFallback>().Initialize(body,originalUi);originalLabels.Add(body);bodyShadow=body.gameObject.AddComponent<Shadow>();bodyShadow.effectColor=new Color32(0,0,0,192);bodyShadow.effectDistance=new Vector2(4.5f,-4.5f);bodyShadow.useGraphicAlpha=true;bodyShadow.enabled=Setting(20)==0;ruby=body.gameObject.AddComponent<RubyText>();ruby.Initialize(body);bodyShadow=body.GetComponents<Shadow>().Last();
+            var originalPage=Rect("Single language",screen,new Vector2(0,1),Vector2.zero,new Vector2(1920,1080));
+            singleLanguage=originalPage.gameObject.AddComponent<CanvasGroup>();
+            var bodyRect=Rect("NVL",originalPage,new Vector2(0,1),NativeBodyText.OrdinaryOrigin,NativeBodyText.OrdinarySize);body=bodyRect.gameObject.AddComponent<NativeBodyText>();body.font=originalUi.Font("story");body.color=Color.white;body.raycastTarget=false;body.supportRichText=false;body.alignment=TextAnchor.UpperLeft;((NativeBodyText)body).ApplySourceMetrics();body.gameObject.AddComponent<OriginalFontFallback>().Initialize(body,originalUi);originalLabels.Add(body);bodyShadow=body.gameObject.AddComponent<Shadow>();bodyShadow.effectColor=new Color32(0,0,0,192);bodyShadow.effectDistance=new Vector2(4.5f,-4.5f);bodyShadow.useGraphicAlpha=true;bodyShadow.enabled=Setting(20)==0;ruby=body.gameObject.AddComponent<RubyText>();ruby.Initialize(body);bodyShadow=body.GetComponents<Shadow>().Last();
             status=Label("Toast",screen,new Vector2(110,-1010),new Vector2(1300,45),24,"",new Color(.75f,.88f,1));status.gameObject.SetActive(false);
             pageIndicator=Art("Original page indicator",screen,"display/03",new Vector2(1760,-940),new Vector2(39,39));pageIndicator.gameObject.SetActive(false);
             modeControlsRoot=Rect("Mode controls",screen,new Vector2(0,1),Vector2.zero,new Vector2(1920,1080));
@@ -110,13 +112,13 @@ namespace Moonlit.Unity
             var content=Rect("History content",viewport,new Vector2(0,1),Vector2.zero,new Vector2(1560,780));
             // UGUI rejects a single mesh above 65k vertices. Keep all history,
             // but give each bounded text block its own measured mesh.
-            string transcript=string.Join("\n\n",history);float top=0;
+            string transcript=string.Join("\n\n",history.Select(TranscriptDisplay));float top=0;
             for(int start=0;start<transcript.Length;)
             {
                 int end=Math.Min(start+2000,transcript.Length);
                 if(end<transcript.Length){int newline=transcript.LastIndexOf('\n',end-1,end-start);if(newline>=start)end=newline+1;else if(char.IsHighSurrogate(transcript[end-1]))end--;}
                 string block=transcript.Substring(start,end-start);
-                var text=Label("NVL",content,new Vector2(0,-top),new Vector2(1560,780),32,block,Color.white);text.verticalOverflow=VerticalWrapMode.Overflow;
+                var text=Label("NVL",content,new Vector2(0,-top),new Vector2(1560,780),32,block,Color.white);text.supportRichText=parallelEnabled&&block.Contains("<size=27>");text.verticalOverflow=VerticalWrapMode.Overflow;
                 float height=text.preferredHeight;text.rectTransform.sizeDelta=new Vector2(1560,height);
                 // A trailing newline's final empty line belongs to the next block.
                 float trailing=0;if(end<transcript.Length&&block.EndsWith("\n")){var settings=text.GetGenerationSettings(new Vector2(1560,0));var measure=new TextGenerator();trailing=(measure.GetPreferredHeight("口\n口",settings)-measure.GetPreferredHeight("口",settings))/text.pixelsPerUnit;}

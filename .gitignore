@@ -32,3 +32,7 @@
 /mod/Runtime/ChineseMedia/*
 !/mod/Runtime/ChineseMedia/presentation.json
 !/mod/Runtime/ChineseMedia/TranslatedUI/
+
+*.p12
+**/ParallelScript.bytes
+*.apk.verified.txt

@@ -14,6 +14,7 @@ namespace Moonlit.Unity
         public int format;
         public string id,name,version,language,baseChapterSha256;
         public bool enabled=true;
+        public bool presentationOnly;
     }
 
     // Texture/table reads remain in encrypted packs. Only native decoders receive
@@ -92,10 +93,20 @@ namespace Moonlit.Unity
                 }
                 catch(Exception error){throw new InvalidDataException("Cannot load Mod '"+Path.GetFileName(directory)+"': "+error.Message,error);}
             }
+            // The bilingual Mod consumes the two installed scripts. It has no
+            // replacement assets and must not select Chinese when that Mod is off.
+            bool hasChinese=candidates.Any(x=>x.Value.id=="tsukihime.official.zhHans"&&x.Value.language=="zh-Hans"&&!x.Value.presentationOnly);
+            candidates.RemoveAll(x=>x.Value.presentationOnly&&!hasChinese);
             var ids=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var owners=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
             foreach(var candidate in candidates.OrderBy(c=>c.Value.id,StringComparer.OrdinalIgnoreCase))
             {
                 if(!ids.Add(candidate.Value.id))throw new InvalidDataException("Duplicate enabled Mod id: "+candidate.Value.id);
+                if(candidate.Value.presentationOnly)
+                {
+                    if(candidate.Value.id!="tsukihime.bilingual"||candidate.Value.language!="zh-Hans")
+                        throw new InvalidDataException("Unsupported presentation Mod: "+candidate.Value.id);
+                    continue;
+                }
                 string path=Path.Combine(candidate.Key,"mod.pak");RejectLink(path);Mount(path,owners,candidate.Value.id);
             }
             mountedMods=candidates.OrderBy(c=>c.Value.id,StringComparer.OrdinalIgnoreCase).Select(c=>c.Value).ToArray();
@@ -133,6 +144,12 @@ namespace Moonlit.Unity
         {
             string key=Key(path);if(key==null)return File.ReadAllBytes(path);
             DirectReadCount++;return Source(key).ReadAllBytes(key);
+        }
+        // Only the original dialogue table bypasses the language Mod.
+        public static string ReadOriginalChapter()
+        {
+            if(pack==null)throw new InvalidOperationException("No base story mounted");
+            return Encoding.UTF8.GetString(pack.ReadAllBytes("Content/chapter.json")).TrimStart('\uFEFF');
         }
         public static string ReadAllText(string path)
         {using(var stream=new MemoryStream(ReadAllBytes(path)))using(var reader=new StreamReader(stream,Encoding.UTF8,true))return reader.ReadToEnd();}
