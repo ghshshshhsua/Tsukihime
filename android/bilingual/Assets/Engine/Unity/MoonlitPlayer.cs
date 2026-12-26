@@ -50,7 +50,7 @@ namespace Moonlit.Unity
             mobileFullAudit=FullMobileAuditRequested();
             var loader=new GameObject("Loading camera").AddComponent<Camera>();loader.clearFlags=CameraClearFlags.SolidColor;loader.backgroundColor=Color.black;loader.cullingMask=0;loader.depth=-100;
             yield return MobileContent.Prepare();
-            if(!MobileContent.Ready)yield break;
+            if(!MobileContent.Ready){enabled=false;yield break;}
 
             LoadPreparedParagraphs();
             ConfigureDisplayCadence();AudioListener.volume=IsVerification?1:PlayerPrefs.GetFloat("Volume",1);
@@ -138,14 +138,14 @@ namespace Moonlit.Unity
                         try{
                             // Smoke/scene navigation deliberately settles presentation;
                             // ordinary skip retains the native clock and mask request.
-                            if(smoke||sceneJumping){machine.CommitPendingNativeStage();stage.BeginTransition(machine.State,0);}
+                            if(smoke||sceneJumping){machine.CommitPendingNativeStage();RequestStageRedraw(true);}
                             else QueueNativeStageSubmission();
                         }catch(Exception ex){Record(ex.Message);}
                         // Original77790 holds every normal FADS at its source
                         // PC for the first display callback, including modes0/2.
                         if(!smoke&&!sceneJumping){yield return null;yield return null;}
                     }
-                    else if(machine.State.stageCommitted&&ImmediateDisplayUpdate(ev.command.op))stage.Sync(machine.State);
+                    else if(machine.State.stageCommitted&&ImmediateDisplayUpdate(ev.command.op))RequestStageRedraw();
                 }
                 else if(ev.kind==EventKind.Audio){yield return SyncAudio(ev);yield return WaitNativeAudioEvent(ev);}
                 else if(ev.kind==EventKind.Wait)

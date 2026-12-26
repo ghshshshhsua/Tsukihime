@@ -21,12 +21,13 @@ namespace Moonlit.Unity
             {
                 ordinaryTickFrame=Time.frameCount;
                 int ordinaryMultiplier=NativeTransitionClock.FrameMultiplier(Fast?NativeTransitionClock.ControllerMultiplier(64):1,true);
-                if(machine.Tick(noticeFrames*ordinaryMultiplier,false)&&pendingNativeStageOwner==null)stage.Sync(machine.State);
+                if(machine.Tick(noticeFrames*ordinaryMultiplier,false)&&pendingNativeStageOwner==null)RequestStageRedraw();
             }
             // The old live state advances first; pending state is copied only
             // at original3c970's commit phase. Capture the already displayed
             // old framebuffer, never a resubmitted pending/new frame.
-            FlushNativeStageSubmission();
+            if(pendingNativeStageOwner!=null)FlushNativeStageSubmission();
+            else FlushStageRedraw();
             if(!nativeTransitionManual&&machine!=null&&stage!=null&&!menuOpen&&!backlog)stage.AdvanceCompositionFrame();
             if(body is NativeBodyText nativeBody)nativeBody.SetMessageShake(machine?.State.nativeMessageShake);
             TickParallelPage();

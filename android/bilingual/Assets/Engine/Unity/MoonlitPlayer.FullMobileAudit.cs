@@ -27,6 +27,12 @@ namespace Moonlit.Unity {
   IEnumerator RunFullMobileAudit() {
    using(var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
    using(var activity=player.GetStatic<AndroidJavaObject>("currentActivity"))
+   using(var intent=activity.Call<AndroidJavaObject>("getIntent"))
+   if(intent.Call<bool>("getBooleanExtra","moonlit.stageBurst",false)){
+    mobileAuditActive=false;ShowTitle();yield return VerificationGuard(StageBurstAudit());yield break;
+   }
+   using(var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+   using(var activity=player.GetStatic<AndroidJavaObject>("currentActivity"))
    using(var intent=activity.Call<AndroidJavaObject>("getIntent"))if(intent.Call<bool>("getBooleanExtra","moonlit.bilingual",false)){mobileAuditActive=false;yield return VerificationGuard(BilingualAudit());yield break;}
    using(var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
    using(var activity=player.GetStatic<AndroidJavaObject>("currentActivity"))

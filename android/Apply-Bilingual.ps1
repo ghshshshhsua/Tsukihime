@@ -4,8 +4,11 @@ $root = (Resolve-Path -LiteralPath $Project).Path
 $shared = Join-Path $PSScriptRoot '../pc/Assets/Engine/Unity'
 $overlay = Join-Path $PSScriptRoot 'bilingual/Assets'
 $files = @{}
-foreach ($name in 'MoonlitPlayer.Bilingual','MoonlitPlayer.NativeHistory','MoonlitPlayer.OriginalChoices','MoonlitPlayer.PageMarkerClock','NativeBodyText','OriginalFontFallback') {
+foreach ($name in 'MoonlitPlayer.StageSubmission','MoonlitPlayer.GlobalFade','MoonlitPlayer.Bilingual','MoonlitPlayer.NativeHistory','MoonlitPlayer.OriginalChoices','MoonlitPlayer.PageMarkerClock','NativeBodyText','OriginalFontFallback') {
     $files["Engine/Unity/$name.cs"] = Join-Path $shared "$name.cs"
+}
+foreach ($name in 'NativeLayerCommands','NativePresentation') {
+    $files["Engine/Core/$name.cs"] = Join-Path $shared "../Core/$name.cs"
 }
 foreach ($file in Get-ChildItem -LiteralPath $overlay -File -Recurse) {
     $files[$file.FullName.Substring($overlay.Length + 1)] = $file.FullName
@@ -13,7 +16,7 @@ foreach ($file in Get-ChildItem -LiteralPath $overlay -File -Recurse) {
 foreach ($relative in $files.Keys) {
     $target = Join-Path $root "Assets/$relative"
     if (!(Test-Path -LiteralPath $files[$relative] -PathType Leaf)) { throw "Missing source for $relative" }
-    if ($target -notmatch 'MoonlitPlayer[.]Bilingual(Audit)?[.]cs$' -and !(Test-Path -LiteralPath $target -PathType Leaf)) {
+    if ($target -notmatch 'MoonlitPlayer[.](Bilingual(Audit)?|StageBurstAudit)[.]cs$' -and !(Test-Path -LiteralPath $target -PathType Leaf)) {
         throw "Missing Android project file $relative"
     }
 }
