@@ -76,7 +76,13 @@ namespace Moonlit.Unity
         public float NativeClockStep=>transitionClock.step;
         public int NativeClockMaskIndex=>transitionClock.maskIndex;
         public RawImage View(int slot)=>views.TryGetValue(slot,out var v)?v:null;
-        public void AdvanceCompositionFrame(){if(compositionRt.HasTemporalFrame&&presentedState!=null)Sync(presentedState);}
+        int lastSyncFrame=-1;
+        int frameSyncCount;
+        internal int FrameSyncCount=>lastSyncFrame==Time.frameCount?frameSyncCount:0;
+        public void AdvanceCompositionFrame()
+        {
+            if(lastSyncFrame!=Time.frameCount&&compositionRt.HasTemporalFrame&&presentedState!=null)Sync(presentedState);
+        }
         public StageRenderer(RectTransform parent,ResourceStore resources)
         {
             this.resources=resources;focusParent=parent;layerShader=Shader.Find("Moonlit/NativeLayer");if(layerShader==null)throw new InvalidOperationException("Native layer shader missing");
@@ -95,6 +101,8 @@ namespace Moonlit.Unity
         }
         public void Sync(RuntimeState state,bool keepOutgoing=false)
         {
+            if(lastSyncFrame!=Time.frameCount){lastSyncFrame=Time.frameCount;frameSyncCount=0;}
+            frameSyncCount++;
             EnsureRenderSize();
             NativeStagePresentation.Apply(state);
             presentedState=state;

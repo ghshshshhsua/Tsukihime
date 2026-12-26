@@ -36,10 +36,28 @@ namespace Moonlit.Core
                 changed|=NativeGlobalShake.Tick(State.globalShake);
                 //3c970 advances live records only.97b80 mirrors sampled targets
                 //and clock into saved stage; it never independently ticks it.
-                foreach(var l in NativeLiveLayers()){changed|=TickIndependentCrop(l);changed|=l.tweens.Count>0||l.animation>0&&!l.animationPaused;TickTweens(l);if(l.animation>0&&!l.animationPaused){var previous=l.Copy();l.animationFrame++;SampleAnimation(l,true);var pending=State.layers.Find(x=>x.slot==l.slot);if(pending!=null)MirrorNativeOrdinaryAnimation(pending,l,previous,false);}}
+                foreach(var l in NativeLiveLayers())
+                {
+                    changed|=TickIndependentCrop(l);
+                    changed|=l.tweens.Count>0;
+                    TickTweens(l);
+                    if(l.animation<=0||l.animationPaused)continue;
+                    var animation=ResolveAnimation(l.animation);
+                    // Keep the final sample and its clock for saves and FADS.
+                    // Crossing the endpoint still dirties the stage once.
+                    if(animation==null||AnimationFinished(animation,l.animationFrame))continue;
+                    changed=true;
+                    var previous=l.Copy();
+                    l.animationFrame++;
+                    SampleAnimation(l,true);
+                    var pending=State.layers.Find(x=>x.slot==l.slot);
+                    if(pending!=null)MirrorNativeOrdinaryAnimation(pending,l,previous,false);
+                }
             }
             return changed;
         }
+        static bool AnimationFinished(NativeAnimationData animation,int frame)=>
+            animation.loopStart==0&&frame*50f/3f>=animation.duration;
         static void TickTweens(Layer l)
         {
             foreach(var t in l.tweens)

@@ -2,13 +2,21 @@
 
 Tsukihime 是使用 Unity 6.3 LTS（6000.3.10f1）制作的 Windows x64 移植项目。源码包含剧情运行时、菜单、存读档、媒体播放和资源包加载，以及 Windows 的菜单渐变与后台自动播放。
 
+## Windows 转场崩溃修复 · 2026-12-26
+
+[下载 Windows 累计修复 2.1](https://github.com/ghshshshhsua/Tsukihime/releases/download/pc-bundle-v2.1.0/Tsukihime-PC-Cumulative-Repair-2.1.zip) · [版本说明](https://github.com/ghshshshhsua/Tsukihime/releases/tag/pc-bundle-v2.1.0)
+
+2026-12-26 双语整合版已包含修复，无需再安装。使用 2026-11-29 Windows 版、累计修复 1.0 或 2026-12-12 双语版的玩家，请退出游戏，解压补丁并打开 `StageFix.exe`。点击「安装修复」，选择游戏目录中的 `月姫.exe`。如需回退，在同一工具中选择「还原修复前版本」。
+
+修复了多条图层指令在同一帧反复绘制导致的内存激增和卡死。程序按原顺序处理剧情和图层，合并重复绘制，保留渐变前后的画面。一次性动画停在末帧，循环动画继续播放。资源初始化失败时会记录错误并退出，避免连续写入日志。
+
 ## 中日双语对照
 
 PC 双语整合版和 Android 双语版启动后，正文、选项和历史记录都按上方小号日文、下方简中逐句显示。没有游戏内切换键。日文和中文按照原剧本行 ID 配对，加载时会核对行数和 ID。日文数据缺失或对不上时保留简中显示。
 
 | 版本 | 使用方式 |
 | --- | --- |
-| Windows 双语整合版（2026-12-12） | 已装好简中和双语 Mod。四卷放在同一目录，从 `Tsukihime-PC-Bilingual-20261212.part1.rar` 解压后运行 `月姫.exe`。 |
+| Windows 双语整合版（2026-12-26） | 已内置转场修复、简中和双语 Mod。四卷放在同一目录，从 `Tsukihime-PC-Bilingual-20261226.part1.rar` 解压后运行 `月姫.exe`。 |
 | Windows 双语 Mod 1.0 | 已装 2026-12-05 PC 完整版且启用 OfficialChinese 时，退出游戏，合并双语包中的 `Mods` 和 `Runtime`。移出 `Mods/Bilingual` 即可恢复简中。 |
 | Android 简中 0.2.14 和双语 0.2.15 | 两个独立的应用，可在同一设备上安装。详见 [Android 构建说明](android/README.md)。 |
 
@@ -26,7 +34,11 @@ python bilingual/package_pc.py "Runtime/Tsukihime_Data/Managed/Assembly-CSharp.d
 
 累计修复包括自动播放等待语音、菜单渐变、Windows 后台推进、序章影片字幕和 CG 鉴赏筛选。新版默认对高倍率放大的剧情画面启用 ArtCNN R8F64，用原图的透明度绘制立绘轮廓。表情使用底图和脸部差分，还原后的立绘沿用原始大小、位置和旋转。两份资源包合计约 18.94 GiB。
 
-已有 2026-11-29 Windows 基线可从 [Windows 2.0 预发布页](https://github.com/ghshshshhsua/Tsukihime/releases/tag/pc-bundle-v2.0.0) 下载独立修复包，并运行其中的「安装累计修复.cmd」。
+回归测试可在完整游戏副本中运行。将下面的参数传给 `Runtime/Tsukihime.exe`，报告目录请指定为可写的临时目录。测试会重建场景 717 的临时存档，从第 32955 句推进至第 32961 句，检查转场绘制次数、动画和存档。
+
+```text
+--moonlit-actual-scene-audit --moonlit-stage-burst --moonlit-report=报告目录 -force-d3d12 -screen-fullscreen 0 -screen-width 1600 -screen-height 900
+```
 
 ## 完整简体中文 Mod
 

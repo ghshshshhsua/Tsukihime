@@ -19,7 +19,7 @@ namespace Moonlit.Unity
             // Host adaptation: Unity elapsed time replaces the native profiler.
             // Preserve its integer conversion and cap, without fractional carry.
             int frames=NativeStraDisplayClock.FromNanoseconds((long)(Time.unscaledDeltaTime*1000000000.0));
-            if(machine.TickNativeStraDisplay(frames))stage.Sync(machine.State);
+            if(machine.TickNativeStraDisplay(frames))RequestStageRedraw();
             else if(fadeChanged)stage.RefreshPresentation();
         }
     }

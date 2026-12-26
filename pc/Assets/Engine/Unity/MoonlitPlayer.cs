@@ -47,7 +47,7 @@ namespace Moonlit.Unity
             if(args.Any(a=>a.StartsWith("--face-audit="))){new GameObject("Face composition audit").AddComponent<FaceCompositionAudit>();return;}
             if(FindFirstObjectByType<MoonlitPlayer>()==null)new GameObject("Moonlit Player").AddComponent<MoonlitPlayer>();
         }
-        IEnumerator Start()
+        void InitializePlayerUi()
         {
             GameFiles.Initialize(Application.streamingAssetsPath);
             LoadPreparedParagraphs();
@@ -55,6 +55,19 @@ namespace Moonlit.Unity
             if(FindFirstObjectByType<AudioListener>()==null)new GameObject("Audio Listener").AddComponent<AudioListener>();
             originalUi=new OriginalUiAssets(Path.Combine(Application.streamingAssetsPath,"OriginalUI"));font=originalUi.Font("system");
             Directory.CreateDirectory(SaveRoot);nativeUi=new NativeUiCatalog(Path.Combine(Application.streamingAssetsPath,"OriginalUI"));LoadChinesePresentation();LoadNativeSettings();BuildUI();
+        }
+        IEnumerator Start()
+        {
+            try{InitializePlayerUi();}
+            catch(Exception ex)
+            {
+                // No UI exists to show a pause dialog here. Do not let
+                // Update/LateUpdate repeatedly access partially built views.
+                enabled=false;
+                Debug.LogException(ex);
+                Application.Quit(1);
+                yield break;
+            }
             try {var root=ContentRoot;chapter=JsonUtility.FromJson<Chapter>(GameFiles.ReadAllText(Path.Combine(root,"chapter.json")));resources=new ResourceStore(chapter,root);stage=new StageRenderer(stageRoot,resources);LoadParallelScript();status.text="";Debug.Log("Content mode: "+(GameFiles.IsPacked?"indexed resource pack":"development files"));}
             catch(Exception e) {ShowError(e);yield break;}
             // The opening performance fixture enters the fresh native script
@@ -138,14 +151,14 @@ namespace Moonlit.Unity
                         try{
                             // Smoke/scene navigation deliberately settles presentation;
                             // ordinary skip retains the native clock and mask request.
-                            if(smoke||sceneJumping){machine.CommitPendingNativeStage();stage.BeginTransition(machine.State,0);}
+                            if(smoke||sceneJumping){machine.CommitPendingNativeStage();RequestStageRedraw(true);}
                             else QueueNativeStageSubmission();
                         }catch(Exception ex){Record(ex.Message);}
                         // Original77790 holds every normal FADS at its source
                         // PC for the first display callback, including modes0/2.
                         if(!smoke&&!sceneJumping){yield return null;yield return null;}
                     }
-                    else if(machine.State.stageCommitted&&ImmediateDisplayUpdate(ev.command.op))stage.Sync(machine.State);
+                    else if(machine.State.stageCommitted&&ImmediateDisplayUpdate(ev.command.op))RequestStageRedraw();
                 }
                 else if(ev.kind==EventKind.Audio){yield return SyncAudio(ev);yield return WaitNativeAudioEvent(ev);}
                 else if(ev.kind==EventKind.Wait)

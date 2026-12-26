@@ -40,7 +40,7 @@ namespace Moonlit.Core
                 if((flags&bit)!=0)return true;
             }
             var a=ResolveAnimation(l.animation);
-            return (flags&32)!=0&&a!=null&&!l.animationPaused&&a.loopStart==0&&l.animationFrame*50f/3f<a.duration;
+            return (flags&32)!=0&&a!=null&&!l.animationPaused&&a.loopStart==0&&!AnimationFinished(a,l.animationFrame);
         }
         // Original 0x802c0 clears completed slots; 0x329f0 polls display state.
         public bool NativeEffectWaitActive

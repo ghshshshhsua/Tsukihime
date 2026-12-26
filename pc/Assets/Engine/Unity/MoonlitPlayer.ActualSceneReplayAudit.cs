@@ -14,6 +14,7 @@ namespace Moonlit.Unity
   [Serializable] sealed class ActualReplayReport {public bool passed,isolatedSaveDataChecked;public int frames,dialogues;public string method="Continuous real Run from scene entry; normal FADS queue and LateUpdate, no smoke, skip or snapshot restore. Dialogue advances after the ordinary transition ends. Per-display pixels plus pending/live/view records are regression evidence, not console pixel identity.";public List<AuditCheck> checks=new List<AuditCheck>();}
   IEnumerator ActualSceneReplayAudit()
   {
+   if(Environment.GetCommandLineArgs().Contains("--moonlit-stage-burst")){yield return StageBurstAudit();yield break;}
    if(Environment.GetCommandLineArgs().Contains("--moonlit-message-bookmark-audit")){yield return MessageBookmarkAudit();yield break;}
    if(Environment.GetCommandLineArgs().Contains("--moonlit-legacy-layer-audit")){yield return LegacyLayerAudit();yield break;}
    if(Environment.GetCommandLineArgs().Contains("--moonlit-backlog-rollback-audit")){yield return BacklogRollbackAudit();yield break;}
