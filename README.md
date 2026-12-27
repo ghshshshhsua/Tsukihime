@@ -18,7 +18,7 @@ PC 双语整合版和 Android 双语版启动后，正文、选项和历史记�
 | --- | --- |
 | Windows 双语整合版（2026-12-26） | 已内置转场修复、简中和双语 Mod。四卷放在同一目录，从 `Tsukihime-PC-Bilingual-20261226.part1.rar` 解压后运行 `月姫.exe`。 |
 | Windows 双语 Mod 1.0 | 已装 2026-12-05 PC 完整版且启用 OfficialChinese 时，退出游戏，合并双语包中的 `Mods` 和 `Runtime`。移出 `Mods/Bilingual` 即可恢复简中。 |
-| Android 简中 0.2.16 和双语 0.2.17 | 两个构建目标均包含转场修复，应用可共存。详见 [Android 构建说明](android/README.md)。 |
+| Android 简中 0.2.18 和双语 0.2.19 | 两个构建目标均包含转场与音频缓存修复，应用可共存。详见 [Android 构建说明](android/README.md)。 |
 
 上述整合包与 APK 是本地构建产物。仓库提供 [双语 Mod 清单、说明和打包工具](bilingual/)，剧情和语音由现有游戏及简中 Mod 提供。旧版需要配套运行库，单独复制 `mod.json` 无法增加双语功能。
 

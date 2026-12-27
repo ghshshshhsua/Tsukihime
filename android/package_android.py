@@ -13,7 +13,7 @@ import zipfile
 
 MANIFEST_ENTRY = "assets/moonlit/content-manifest.json"
 PACK_ENTRY = "assets/moonlit/game.pak"
-RELEASE_ID = "name='local.moonlit.full' versionCode='216' versionName='0.2.16'"
+RELEASE_ID = "name='local.moonlit.full' versionCode='218' versionName='0.2.18'"
 
 
 def command(*args):
@@ -73,7 +73,7 @@ def package(args):
     if args.output.exists():
         raise FileExistsError(args.output)
 
-    release_id = ("name='local.moonlit.bilingual' versionCode='217' versionName='0.2.17'"
+    release_id = ("name='local.moonlit.bilingual' versionCode='219' versionName='0.2.19'"
                   if args.bilingual else RELEASE_ID)
     tools = args.build_tools
     if release_id not in command(tools / "aapt2.exe", "dump", "badging", args.player):

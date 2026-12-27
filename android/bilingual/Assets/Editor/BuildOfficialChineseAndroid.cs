@@ -14,7 +14,7 @@ namespace Moonlit.Editor {
    string profile=dual?"full-bilingual":"full-balanced-official-cn";
    string abi=args.FirstOrDefault(a=>a.StartsWith("--mobile-abi="))?.Substring("--mobile-abi=".Length)??"x86_64";
    if(!new[]{"x86_64","arm64"}.Contains(abi))throw new ArgumentException("Unknown optimized build variant");
-   PlayerSettings.companyName="LocalPrototype";PlayerSettings.bundleVersion=dual?"0.2.17":"0.2.16";PlayerSettings.Android.bundleVersionCode=dual?217:216;PlayerSettings.productName=dual?"月姫 中日双语":"月姫 Full";
+   PlayerSettings.companyName="LocalPrototype";PlayerSettings.bundleVersion=dual?"0.2.19":"0.2.18";PlayerSettings.Android.bundleVersionCode=dual?219:218;PlayerSettings.productName=dual?"月姫 中日双语":"月姫 Full";
    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,dual?"local.moonlit.bilingual":"local.moonlit.full");
    PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
    PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Android,ApiCompatibilityLevel.NET_Standard);

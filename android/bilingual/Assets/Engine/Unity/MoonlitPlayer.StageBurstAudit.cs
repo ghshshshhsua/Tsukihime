@@ -8,7 +8,7 @@ namespace Moonlit.Unity
 {
     public sealed partial class MoonlitPlayer
     {
-        [Serializable] sealed class StageBurstReport {public string version;public int peak,lastLine;public bool passed;}
+        [Serializable] sealed class StageBurstReport {public string version;public int peak,lastLine,audioChecked;public bool passed;}
         // Android intent extras: moonlit.fullAudit and moonlit.stageBurst
         IEnumerator StageBurstAudit()
         {
@@ -69,6 +69,19 @@ namespace Moonlit.Unity
             Require(peak<=3,"bounded submissions including timed transition and completion: "+peak);
             Require(File.ReadAllText(slot)==saved,"checkpoint unchanged");
             StopExecution();StopAudio();
+            // Re-check every distinct active sound from the checkpoint. A scene can
+            // still advance when the audio coroutine has skipped a broken clip.
+            int audioChecked=0;
+            foreach(var key in trace.State.audio.Where(x=>!x.finished&&!string.IsNullOrEmpty(x.asset)).Select(x=>x.asset).Distinct())
+            {
+                AudioClip decoded=null;
+                yield return resources.Audio(key,clip=>decoded=clip);
+                if(decoded==null||decoded.samples<=0||decoded.channels<=0||decoded.loadState!=AudioDataLoadState.Loaded)
+                    throw new InvalidOperationException("Audio decode failed: "+key);
+                audioChecked++;
+            }
+            Require(audioChecked==22,"checkpoint audio decoded: "+audioChecked);
+            Require(resources.AudioRetryCount==0,"no failed audio decodes");
             var sample=new StoryMachine(chapter,717);
             var layer=new Layer{slot=2,animation=12449,asset="WHITE"};
             sample.State.layers.Add(layer.Copy());sample.State.visibleLayers.Add(layer);
@@ -77,7 +90,7 @@ namespace Moonlit.Unity
             layer.animation=int.MaxValue;
             Require(!sample.Tick(1,false),"missing track does not redraw");
             File.WriteAllText(Path.Combine(SmokeRoot,"stage-burst.json"),JsonUtility.ToJson(new StageBurstReport{
-                version=Application.version,peak=peak,lastLine=machine.State.lineId,passed=true
+                version=Application.version,audioChecked=audioChecked,peak=peak,lastLine=machine.State.lineId,passed=true
             }));
             Application.Quit(0);
         }
